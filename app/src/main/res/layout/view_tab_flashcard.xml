@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <!-- Deck & Stats Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnFcDeckPicker"
+            style="@style/EinkButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="單字本：預設生字本 ▾" />
+
+        <TextView
+            android:id="@+id/tvFcStats"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:text="待複習 0 ・ 今日 0"
+            android:textColor="@color/eink_black"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Active Card Area -->
+    <ScrollView
+        android:id="@+id/scrollFcCard"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:id="@+id/layoutFcCardBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_eink_box"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                android:id="@+id/tvFcCardMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="end"
+                android:textColor="@color/eink_ink_secondary"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tvFcWord"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center"
+                android:textColor="@color/eink_black"
+                android:textSize="34sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvFcPhonetic"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:textColor="@color/eink_ink_secondary"
+                android:textSize="18sp" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnFcSpeak"
+                    style="@style/EinkButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="42dp"
+                    android:text="🔊 發音" />
+
+                <Button
+                    android:id="@+id/btnFcToggleScratch"
+                    style="@style/EinkButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="42dp"
+                    android:layout_marginStart="8dp"
+                    android:text="✎ 默寫草稿" />
+            </LinearLayout>
+
+            <!-- Inline Handwriting Scratchpad on Card -->
+            <LinearLayout
+                android:id="@+id/layoutFcScratchContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <com.gazelex.eink.view.HandwritingView
+                    android:id="@+id/fcHandwritingView"
+                    android:layout_width="match_parent"
+                    android:layout_height="170dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="end"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnFcScratchUndo"
+                        style="@style/EinkButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:minHeight="36dp"
+                        android:text="上一步"
+                        android:textSize="13sp" />
+
+                    <Button
+                        android:id="@+id/btnFcScratchClear"
+                        style="@style/EinkButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginStart="6dp"
+                        android:minHeight="36dp"
+                        android:text="清除筆跡"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Back Answer Section -->
+            <LinearLayout
+                android:id="@+id/layoutFcAnswer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="2dp"
+                    android:layout_marginBottom="14dp"
+                    android:background="@color/eink_black" />
+
+                <TextView
+                    android:id="@+id/tvFcMeaning"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:lineSpacingMultiplier="1.3"
+                    android:textColor="@color/eink_black"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvFcExample"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@color/eink_subtle_bg"
+                    android:lineSpacingMultiplier="1.25"
+                    android:padding="10dp"
+                    android:textColor="@color/eink_black"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/tvFcNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textColor="@color/eink_ink_secondary"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Empty / All Caught Up State -->
+    <LinearLayout
+        android:id="@+id/layoutFcDone"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        android:layout_weight="1"
+        android:background="@drawable/bg_eink_box"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvFcDoneTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="今日待複習單字已全部完成！"
+            android:textColor="@color/eink_black"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvFcDoneSubtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="您可以自由複習此單字本的全部單字，或至「字庫」匯入更多單字。"
+            android:textColor="@color/eink_ink_secondary"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/btnFcFreeStudy"
+            style="@style/EinkButtonPrimary"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginTop="18dp"
+            android:text="自由複習全部單字" />
+    </LinearLayout>
+
+    <!-- Flip Button (Front State) -->
+    <Button
+        android:id="@+id/btnFcFlip"
+        style="@style/EinkButtonPrimary"
+        android:layout_width="match_parent"
+        android:layout_height="54dp"
+        android:layout_marginTop="10dp"
+        android:text="顯示答案（點擊或按實體下鍵）"
+        android:textSize="17sp" />
+
+    <!-- 4 SRS Rating Buttons (Back State) -->
+    <LinearLayout
+        android:id="@+id/layoutFcRatings"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <Button
+            android:id="@+id/btnRateAgain"
+            style="@style/EinkButton"
+            android:layout_width="0dp"
+            android:layout_height="58dp"
+            android:layout_weight="1"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:text="重來\n10分鐘"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnRateHard"
+            style="@style/EinkButton"
+            android:layout_width="0dp"
+            android:layout_height="58dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:text="困難\n1天"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnRateGood"
+            style="@style/EinkButtonPrimary"
+            android:layout_width="0dp"
+            android:layout_height="58dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:text="記得\n6天"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnRateEasy"
+            style="@style/EinkButton"
+            android:layout_width="0dp"
+            android:layout_height="58dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:text="簡單\n10天"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:text="實體翻頁鍵：上鍵＝發音／重來　・　下鍵＝翻面／記得"
+        android:textColor="@color/eink_ink_secondary"
+        android:textSize="12sp" />
+</LinearLayout>

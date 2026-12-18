@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/eink_white">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- Crisp B&W Top Bar -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/eink_white"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="8dp">
+
+            <TextView
+                android:id="@+id/tvAppTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="墨詞典 GazeLex"
+                android:textColor="@color/eink_black"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnFontScale"
+                style="@style/EinkButton"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:minHeight="38dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="字體:中"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btnRefreshEink"
+                style="@style/EinkButton"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginStart="6dp"
+                android:minHeight="38dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="清殘影"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btnSettings"
+                style="@style/EinkButton"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginStart="6dp"
+                android:minHeight="38dp"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="設定"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="2dp"
+            android:background="@color/eink_black" />
+
+        <!-- Status / Import Progress Banner -->
+        <TextView
+            android:id="@+id/tvStatusBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/eink_black"
+            android:padding="10dp"
+            android:textColor="@color/eink_white"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <!-- Main Tab Container -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <include
+                android:id="@+id/tabDict"
+                layout="@layout/view_tab_dict"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <include
+                android:id="@+id/tabFlashcard"
+                layout="@layout/view_tab_flashcard"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+
+            <include
+                android:id="@+id/tabQuiz"
+                layout="@layout/view_tab_quiz"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+
+            <include
+                android:id="@+id/tabHandwriting"
+                layout="@layout/view_tab_handwriting"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+
+            <include
+                android:id="@+id/tabLibrary"
+                layout="@layout/view_tab_library"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="2dp"
+            android:background="@color/eink_black" />
+
+        <!-- Bottom Navigation Bar (5 E-Ink High-Contrast Tabs) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/navDict"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_eink_tab"
+                android:gravity="center"
+                android:text="@string/tab_dict"
+                android:textColor="@drawable/color_eink_button_text"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:background="@color/eink_black" />
+
+            <TextView
+                android:id="@+id/navFlashcard"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_eink_tab"
+                android:gravity="center"
+                android:text="@string/tab_flashcard"
+                android:textColor="@drawable/color_eink_button_text"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:background="@color/eink_black" />
+
+            <TextView
+                android:id="@+id/navQuiz"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_eink_tab"
+                android:gravity="center"
+                android:text="@string/tab_quiz"
+                android:textColor="@drawable/color_eink_button_text"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:background="@color/eink_black" />
+
+            <TextView
+                android:id="@+id/navHandwriting"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_eink_tab"
+                android:gravity="center"
+                android:text="@string/tab_handwriting"
+                android:textColor="@drawable/color_eink_button_text"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:background="@color/eink_black" />
+
+            <TextView
+                android:id="@+id/navLibrary"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/bg_eink_tab"
+                android:gravity="center"
+                android:text="@string/tab_library"
+                android:textColor="@drawable/color_eink_button_text"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Full-screen black flash overlay for manual E-Ink ghosting clear -->
+    <View
+        android:id="@+id/einkFlashOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/eink_black"
+        android:visibility="gone" />
+</FrameLayout>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">墨詞典 GazeLex</string>
+    <string name="popup_lookup_label">墨詞典查字</string>
+    <string name="tab_dict">辭典</string>
+    <string name="tab_flashcard">單字機</string>
+    <string name="tab_quiz">測驗</string>
+    <string name="tab_handwriting">默寫</string>
+    <string name="tab_library">字庫</string>
+    <string name="search_hint">輸入英文、日文或中文關鍵字查詢…</string>
+</resources>
