@@ -18,7 +18,7 @@ class AppDatabase(private val context: Context) :
     companion object {
         private const val DB_NAME = "gazelex.db"
         private const val DB_VERSION = 1
-        private const val PREBUILT_ASSET = "gazelex_prebuilt.db.gz"
+        private const val PREBUILT_ASSET = "gazelex_prebuilt.db.z"
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -116,19 +116,37 @@ class AppDatabase(private val context: Context) :
      */
     @Synchronized
     fun seedStarterDataIfNeeded(prefs: Prefs) {
-        if (prefs.starterSeeded) return
         val dbFile = context.getDatabasePath(DB_NAME)
+        val alreadyHasFullDb = prefs.starterSeeded && dbFile.exists() && dbFile.length() >= 5L * 1024 * 1024
+        if (alreadyHasFullDb) return
 
-        // If DB doesn't exist yet (fresh install), extract prebuilt gzipped SQLite DB directly!
-        if (!dbFile.exists() || dbFile.length() < 512 * 1024L) {
+        // Preserve any user-saved cards from an existing small fallback DB before swapping
+        val preservedBookmarks = mutableListOf<VocabCard>()
+        if (dbFile.exists() && dbFile.length() < 5L * 1024 * 1024) {
+            runCatching {
+                val bookmarkDeckId = getBookmarkDeckId()
+                preservedBookmarks.addAll(
+                    getCardsInDeck(bookmarkDeckId, limit = 5000).filter { it.tags != "內建範例" }
+                )
+            }
+        }
+
+        // Extract pre-indexed 124,843-entry ECDICT + 6 graded decks DB directly (<1s)
+        if (!dbFile.exists() || dbFile.length() < 5L * 1024 * 1024) {
             val extracted = extractPrebuiltDb(dbFile)
             if (extracted) {
+                if (preservedBookmarks.isNotEmpty()) {
+                    runCatching {
+                        val newBookmarkDeckId = getBookmarkDeckId()
+                        insertVocabCardsBatch(newBookmarkDeckId, preservedBookmarks)
+                    }
+                }
                 prefs.starterSeeded = true
                 return
             }
         }
 
-        // Fallback if already initialized or prebuilt asset missing
+        // Fallback only if prebuilt asset is absent
         val existingDicts = listDictionaries()
         if (existingDicts.isNotEmpty()) {
             prefs.starterSeeded = true
@@ -182,8 +200,13 @@ class AppDatabase(private val context: Context) :
                             if (read <= 0) break
                             fos.write(buffer, 0, read)
                         }
+                        fos.fd.sync()
                     }
                 }
+            }
+            if (tmpFile.length() < 5L * 1024 * 1024) {
+                tmpFile.delete()
+                return false
             }
             // Remove any stale WAL/journal files before swapping
             File(targetFile.absolutePath + "-journal").delete()

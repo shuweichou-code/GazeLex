@@ -166,6 +166,22 @@ class ParsersAndImportersTest {
         assertEquals("/rɪˈzɪl.jənt/", enriched[0].phonetic)
     }
 
+    @Test
+    fun prebuiltDbAssetIsValidGzippedSqlite() {
+        val assetFile = java.io.File("src/main/assets/gazelex_prebuilt.db.z")
+        assertTrue("Expected prebuilt DB asset at ${assetFile.absolutePath}", assetFile.exists())
+        val header = ByteArray(16)
+        java.util.zip.GZIPInputStream(assetFile.inputStream()).use { gis ->
+            var readTotal = 0
+            while (readTotal < header.size) {
+                val n = gis.read(header, readTotal, header.size - readTotal)
+                if (n <= 0) break
+                readTotal += n
+            }
+        }
+        assertEquals("SQLite format 3\u0000", String(header, Charsets.US_ASCII))
+    }
+
     private fun buildMinimalMdxV2(title: String, entries: List<Pair<String, String>>): ByteArray {
         val out = ByteArrayOutputStream()
 

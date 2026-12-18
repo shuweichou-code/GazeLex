@@ -48,6 +48,6 @@ class Prefs(context: Context) {
         set(value) = sp.edit().putInt("daily_new_card_limit", value.coerceIn(5, 100)).apply()
 
     var starterSeeded: Boolean
-        get() = sp.getBoolean("starter_seeded_v2", false)
-        set(value) = sp.edit().putBoolean("starter_seeded_v2", value).apply()
+        get() = sp.getBoolean("starter_seeded_v3", false)
+        set(value) = sp.edit().putBoolean("starter_seeded_v3", value).apply()
 }
