@@ -22,12 +22,14 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.gazelex.eink.GazeLexApp
 import com.gazelex.eink.R
+import com.gazelex.eink.ai.GeminiClient
 import com.gazelex.eink.data.DictEntry
 import com.gazelex.eink.data.SrsRating
 import com.gazelex.eink.data.VocabCard
 import com.gazelex.eink.databinding.ActivityMainBinding
 import com.gazelex.eink.dict.ImportCoordinator
 import com.gazelex.eink.dict.WordlistImporter
+import com.gazelex.eink.epop.GamificationEngine
 import com.gazelex.eink.srs.SrsEngine
 import com.gazelex.eink.view.HandwritingView
 import kotlinx.coroutines.CoroutineScope
@@ -41,11 +43,12 @@ import java.util.Calendar
 
 class MainActivity : AppCompatActivity() {
 
-    private enum class Tab { DICT, FLASHCARD, QUIZ, HANDWRITING, LIBRARY }
+    private enum class Tab { DICT, FLASHCARD, EPOP, QUIZ, HANDWRITING, LIBRARY }
     private enum class QuizMode { WORD_TO_MEANING, MEANING_TO_WORD, SPELLING }
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var app: GazeLexApp
+    private lateinit var epopController: EpopController
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val handler = Handler(Looper.getMainLooper())
 
@@ -140,6 +143,16 @@ class MainActivity : AppCompatActivity() {
         setupQuizTab()
         setupHandwritingTab()
         setupLibraryTab()
+        epopController = EpopController(
+            activity = this,
+            app = app,
+            b = binding.tabEpop,
+            scope = scope,
+            onOpenGeminiSetup = { showGeminiSetupDialog() },
+            onSwitchToFlashcards = { switchTab(Tab.FLASHCARD) },
+            onSpeak = { text, rate -> speakText(text, rate) }
+        )
+        epopController.init()
         applyFontScaleUi()
 
         // Extract pre-indexed offline ECDICT + graded decks DB on first launch (<1s)
@@ -151,6 +164,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 hideBanner()
             }
+            epopController.refreshHeader()
             val initialWord = intent?.getStringExtra("lookup_word")
             if (!initialWord.isNullOrBlank()) {
                 switchTab(Tab.DICT)
@@ -175,6 +189,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (::epopController.isInitialized) epopController.onDestroy()
         scope.cancel()
         searchDebounceRunnable?.let { handler.removeCallbacks(it) }
     }
@@ -212,6 +227,11 @@ class MainActivity : AppCompatActivity() {
                     if (isNextKey) rateCurrentCard(SrsRating.GOOD) else rateCurrentCard(SrsRating.AGAIN)
                 }
                 return true
+            }
+            Tab.EPOP -> {
+                if (::epopController.isInitialized && epopController.handlePhysicalKey(isNextKey)) {
+                    return true
+                }
             }
             Tab.HANDWRITING -> {
                 if (hwCards.isEmpty()) return true
@@ -286,6 +306,7 @@ class MainActivity : AppCompatActivity() {
     private fun setupBottomNav() {
         binding.navDict.setOnClickListener { switchTab(Tab.DICT) }
         binding.navFlashcard.setOnClickListener { switchTab(Tab.FLASHCARD) }
+        binding.navEpop.setOnClickListener { switchTab(Tab.EPOP) }
         binding.navQuiz.setOnClickListener { switchTab(Tab.QUIZ) }
         binding.navHandwriting.setOnClickListener { switchTab(Tab.HANDWRITING) }
         binding.navLibrary.setOnClickListener { switchTab(Tab.LIBRARY) }
@@ -295,12 +316,14 @@ class MainActivity : AppCompatActivity() {
         currentTab = tab
         binding.tabDict.root.visibility = if (tab == Tab.DICT) View.VISIBLE else View.GONE
         binding.tabFlashcard.root.visibility = if (tab == Tab.FLASHCARD) View.VISIBLE else View.GONE
+        binding.tabEpop.root.visibility = if (tab == Tab.EPOP) View.VISIBLE else View.GONE
         binding.tabQuiz.root.visibility = if (tab == Tab.QUIZ) View.VISIBLE else View.GONE
         binding.tabHandwriting.root.visibility = if (tab == Tab.HANDWRITING) View.VISIBLE else View.GONE
         binding.tabLibrary.root.visibility = if (tab == Tab.LIBRARY) View.VISIBLE else View.GONE
 
         binding.navDict.isSelected = (tab == Tab.DICT)
         binding.navFlashcard.isSelected = (tab == Tab.FLASHCARD)
+        binding.navEpop.isSelected = (tab == Tab.EPOP)
         binding.navQuiz.isSelected = (tab == Tab.QUIZ)
         binding.navHandwriting.isSelected = (tab == Tab.HANDWRITING)
         binding.navLibrary.isSelected = (tab == Tab.LIBRARY)
@@ -310,6 +333,7 @@ class MainActivity : AppCompatActivity() {
                 if (binding.tabDict.etDictSearch.text.isNullOrBlank()) showDictHistoryOrSample()
             }
             Tab.FLASHCARD -> loadFlashcardQueue(resetFreeStudy = false)
+            Tab.EPOP -> if (::epopController.isInitialized) epopController.onTabShown()
             Tab.QUIZ -> if (quizQuestions.isEmpty()) startNewQuiz()
             Tab.HANDWRITING -> loadHandwritingDeck()
             Tab.LIBRARY -> refreshLibraryTab()
@@ -324,6 +348,7 @@ class MainActivity : AppCompatActivity() {
             isSavedChecker = { word -> app.db.isWordSavedInBookmarks(word) },
             onSpeak = { entry -> speakText(entry.word) },
             onSave = { entry -> saveDictEntryToBookmarkDeck(entry) },
+            onAiExplain = { entry -> showWordAiDeepDiveDialog(entry.word, entry.definition) },
             onSelectHistoryWord = { word ->
                 t.etDictSearch.setText(word)
                 t.etDictSearch.setSelection(word.length)
@@ -493,6 +518,11 @@ class MainActivity : AppCompatActivity() {
             fcFreeStudyMode = true
             loadFlashcardQueue(resetFreeStudy = false)
         }
+
+        t.btnFcAiExplain.setOnClickListener {
+            val card = fcCurrentCard ?: return@setOnClickListener
+            loadFlashcardAiExplain(card)
+        }
     }
 
     private fun loadFlashcardQueue(resetFreeStudy: Boolean) {
@@ -590,8 +620,52 @@ class MainActivity : AppCompatActivity() {
             t.tvFcNote.visibility = View.GONE
         }
 
+        val cachedAi = app.db.getAiCache("word_${next.word}")
+        if (cachedAi != null) {
+            t.tvFcAiBox.visibility = View.VISIBLE
+            t.tvFcAiBox.text = cachedAi
+            t.btnFcAiExplain.text = "🤖 重新生成 AI 記憶法"
+        } else {
+            t.tvFcAiBox.visibility = View.GONE
+            t.tvFcAiBox.text = ""
+            t.btnFcAiExplain.text = "🤖 Gemini AI 記憶法與例句"
+        }
+
         if (app.prefs.autoSpeakOnCard) {
             speakText(next.word)
+        }
+    }
+
+    private fun loadFlashcardAiExplain(card: VocabCard) {
+        if (!app.prefs.hasGeminiKey()) {
+            showGeminiSetupDialog()
+            return
+        }
+        val t = binding.tabFlashcard
+        t.btnFcAiExplain.isEnabled = false
+        t.tvFcAiBox.visibility = View.VISIBLE
+        t.tvFcAiBox.text = "🤖 Gemini 正在生成「${card.word}」的記憶法與例句…"
+        scope.launch {
+            try {
+                val res = withContext(Dispatchers.IO) {
+                    val ai = GeminiClient.explainWordDeepDive(
+                        apiKey = app.prefs.geminiApiKey,
+                        model = app.prefs.geminiModel,
+                        word = card.word,
+                        baseMeaning = card.meaning.lines().first(),
+                        cefr = app.prefs.cefrLevel
+                    )
+                    val formatted = "【Gemini AI 詳解（${ai.modelUsed}）】\n${ai.text}"
+                    app.db.putAiCache("word_${card.word}", formatted)
+                    formatted
+                }
+                t.tvFcAiBox.text = res
+                t.btnFcAiExplain.text = "🤖 重新生成 AI 記憶法"
+            } catch (e: Exception) {
+                t.tvFcAiBox.text = "無法連線至 Gemini：${e.message}"
+            } finally {
+                t.btnFcAiExplain.isEnabled = true
+            }
         }
     }
 
@@ -616,10 +690,19 @@ class MainActivity : AppCompatActivity() {
         app.db.updateCardSrs(updated)
 
         if (fcQueue.isNotEmpty()) fcQueue.removeAt(0)
-        // If rated AGAIN, put back a few cards later in the current session so user re-drills it!
+        // If rated AGAIN, put back a few cards later in the current session AND log to Mistake Notebook
         if (rating == SrsRating.AGAIN) {
             val insertPos = minOf(3, fcQueue.size)
             fcQueue.add(insertPos, updated)
+            app.db.recordMistake(
+                kind = "VOCAB",
+                itemKey = card.word,
+                prompt = card.meaning.lines().first(),
+                answer = card.word,
+                explanation = "${card.word} ${card.phonetic}\n${card.meaning}"
+            )
+        } else {
+            GamificationEngine.recordActivity(app.prefs, baseXp = 10)
         }
 
         val reviewedToday = app.db.getReviewedTodayCount(startOfTodayMillis())
@@ -811,10 +894,18 @@ class MainActivity : AppCompatActivity() {
         val isCorrect = chosen.id == current.id
         if (isCorrect) {
             quizCorrectCount++
-            t.tvQuizFeedback.text = "✓ 答對了！${current.word} — ${current.meaning}"
+            val xp = GamificationEngine.recordActivity(app.prefs, baseXp = 10)
+            t.tvQuizFeedback.text = "✓ 答對了！（+$xp XP）${current.word} — ${current.meaning}"
         } else {
             quizMissed.add(current)
-            t.tvQuizFeedback.text = "✕ 答錯了！正解：${current.word}\n釋義：${current.meaning}"
+            app.db.recordMistake(
+                kind = "VOCAB",
+                itemKey = current.word,
+                prompt = current.meaning.lines().first(),
+                answer = current.word,
+                explanation = "${current.word} ${current.phonetic}\n${current.meaning}"
+            )
+            t.tvQuizFeedback.text = "✕ 答錯了！正解：${current.word}（已收入錯題筆記）\n釋義：${current.meaning}"
         }
         t.tvQuizFeedback.visibility = View.VISIBLE
         t.btnQuizNext.visibility = View.VISIBLE
@@ -833,10 +924,18 @@ class MainActivity : AppCompatActivity() {
         val isCorrect = typed.equals(current.word.trim(), ignoreCase = true)
         if (isCorrect) {
             quizCorrectCount++
-            t.tvQuizFeedback.text = "✓ 拼字完全正確！${current.word}"
+            val xp = GamificationEngine.recordActivity(app.prefs, baseXp = 15)
+            t.tvQuizFeedback.text = "✓ 拼字完全正確！（+$xp XP）${current.word}"
         } else {
             quizMissed.add(current)
-            t.tvQuizFeedback.text = "✕ 拼字有誤（你輸入：${typed.ifEmpty { "空白" }}）\n正確拼法：${current.word} ${current.phonetic}"
+            app.db.recordMistake(
+                kind = "VOCAB",
+                itemKey = current.word,
+                prompt = current.meaning.lines().first(),
+                answer = current.word,
+                explanation = "${current.word} ${current.phonetic}\n${current.meaning}"
+            )
+            t.tvQuizFeedback.text = "✕ 拼字有誤（你輸入：${typed.ifEmpty { "空白" }}，已收入錯題筆記）\n正確拼法：${current.word} ${current.phonetic}"
         }
         t.tvQuizFeedback.visibility = View.VISIBLE
         t.btnQuizNext.visibility = View.VISIBLE
@@ -1306,8 +1405,12 @@ class MainActivity : AppCompatActivity() {
         val rateValues = floatArrayOf(0.75f, 0.95f, 1.2f)
         val rateLabels = arrayOf("慢速 (0.75x)", "正常 (0.95x)", "快速 (1.20x)")
         val newLimitOptions = intArrayOf(10, 20, 30, 50)
+        val dailyGoalOptions = intArrayOf(10, 20, 30, 50)
 
+        val geminiStatus = if (app.prefs.hasGeminiKey()) "已設定（${app.prefs.geminiModel}）" else "尚未設定（點此免費申請教學）"
         val items = arrayOf(
+            "🤖 Gemini 免費 API 設定：$geminiStatus",
+            "Epop 每日目標題數：${app.prefs.dailyGoalTarget} 題",
             "發音語言：${langLabels[langModes.indexOf(app.prefs.ttsLangMode).coerceAtLeast(0)]}",
             "語音語速：${rateLabels[rateValues.indexOfFirst { kotlin.math.abs(it - app.prefs.ttsSpeechRate) < 0.08f }.coerceAtLeast(1)]}",
             "每次單字機新字上限：${app.prefs.dailyNewCardLimit} 字",
@@ -1317,42 +1420,49 @@ class MainActivity : AppCompatActivity() {
         )
 
         AlertDialog.Builder(this)
-            .setTitle("墨詞典 GazeLex 設定（全離線）")
+            .setTitle("墨詞典 GazeLex v2.0 設定")
             .setItems(items) { _, which ->
                 when (which) {
-                    0 -> {
+                    0 -> showGeminiSetupDialog()
+                    1 -> {
+                        val cur = dailyGoalOptions.indexOf(app.prefs.dailyGoalTarget).coerceAtLeast(0)
+                        app.prefs.dailyGoalTarget = dailyGoalOptions[(cur + 1) % dailyGoalOptions.size]
+                        if (::epopController.isInitialized) epopController.refreshHeader()
+                        showSettingsDialog()
+                    }
+                    2 -> {
                         val nextIdx = (langModes.indexOf(app.prefs.ttsLangMode) + 1) % langModes.size
                         app.prefs.ttsLangMode = langModes[nextIdx]
                         showSettingsDialog()
                     }
-                    1 -> {
+                    3 -> {
                         val cur = rateValues.indexOfFirst { kotlin.math.abs(it - app.prefs.ttsSpeechRate) < 0.08f }.coerceAtLeast(1)
                         app.prefs.ttsSpeechRate = rateValues[(cur + 1) % rateValues.size]
                         showSettingsDialog()
                     }
-                    2 -> {
+                    4 -> {
                         val curIdx = newLimitOptions.indexOf(app.prefs.dailyNewCardLimit).coerceAtLeast(0)
                         app.prefs.dailyNewCardLimit = newLimitOptions[(curIdx + 1) % newLimitOptions.size]
                         showSettingsDialog()
                     }
-                    3 -> {
+                    5 -> {
                         app.prefs.autoSpeakOnCard = !app.prefs.autoSpeakOnCard
                         showSettingsDialog()
                     }
-                    4 -> {
+                    6 -> {
                         app.prefs.stylusOnlyMode = !app.prefs.stylusOnlyMode
                         binding.tabHandwriting.hwCanvas.stylusOnlyMode = app.prefs.stylusOnlyMode
                         binding.tabFlashcard.fcHandwritingView.stylusOnlyMode = app.prefs.stylusOnlyMode
                         showSettingsDialog()
                     }
-                    5 -> {
+                    7 -> {
                         AlertDialog.Builder(this)
                             .setTitle("HyRead Gaze 使用技巧")
                             .setMessage(
-                                "1. 跨 App 查字：在 HyRead 書城、Kindle、Kobo 或 PDF 閱讀器中長按選取單字，點選工具列的「墨詞典查字」（或「分享 → 用墨詞典查字」），即可彈出無動畫黑白查字視窗並一鍵加入「預設生字本」。\n\n" +
-                                    "2. 實體翻頁鍵：在單字機頁面，下鍵可翻面／標記「記得」，上鍵可發音／標記「重來」；在辭典與字庫清單中可直接上下翻頁，大幅減少電子紙殘影。\n\n" +
-                                    "3. 內建 12 萬詞條與分級單字本：已預載開源 ECDICT 繁中版辭典與 Lv.1～Lv.6 分級英文單字本（依真實詞頻排序、各級不重複），隨時可於單字機上方切換單字本。\n\n" +
-                                    "4. 匯入自訂辭典：支援透過 USB 傳入 StarDict (.zip 或資料夾)、MDict (.mdx)、CSV/TXT 或 Anki (.apkg)，在「字庫」分頁直接匯入。"
+                                "1. 跨 App 查字：在 HyRead 書城、Kindle、Kobo 或 PDF 閱讀器長按選字 → 點「墨詞典查字」，即彈出無動畫黑白查字框並可一鍵收入「預設生字本」。\n\n" +
+                                    "2. Epop 學習中心：內建 20 題適應性 CEFR 定級、例句填空、卡片重組文法、聽力跟讀評分、錯題筆記與 XP 連勝段位；連上 Wi-Fi 並填入免費 Gemini API Key 後再解鎖 AI 無限出題、文法深度解惑、發音建議、實戰情境會話與單字記憶法。\n\n" +
+                                    "3. 實體翻頁鍵：在單字機頁面，下鍵翻面／標記「記得」，上鍵發音／標記「重來」；在辭典與字庫清單中直接上下翻頁減少殘影。\n\n" +
+                                    "4. 匯入自訂字庫：支援 StarDict (.zip / 資料夾)、MDict (.mdx)、Anki (.apkg / .txt)、CSV/TXT 與 CSV 備份。"
                             )
                             .setPositiveButton("知道了", null)
                             .show()
@@ -1360,6 +1470,192 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             .setPositiveButton("關閉", null)
+            .show()
+    }
+
+    private fun showGeminiSetupDialog() {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(36, 20, 36, 12)
+        }
+
+        val tvGuide = TextView(this).apply {
+            text = "免費申請步驟（免綁信用卡）：\n" +
+                "1. 用手機或電腦前往 aistudio.google.com/api-keys\n" +
+                "2. 登入 Google 帳號 → 點「Create API key」複製金鑰\n" +
+                "3. 貼到下方儲存，即可免費使用 Gemini Flash 模型（AI 回應會自動快取到本機，離線也能重看！）"
+            setTextColor(getColor(R.color.eink_ink_secondary))
+            textSize = 13f
+        }
+        val etKey = EditText(this).apply {
+            hint = "貼上 Gemini API Key…"
+            setText(app.prefs.geminiApiKey)
+            maxLines = 2
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = 14 }
+        }
+        val etModel = EditText(this).apply {
+            hint = "免費模型 ID（預設 gemini-3.8-flash）"
+            setText(app.prefs.geminiModel)
+            maxLines = 1
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = 10 }
+        }
+
+        val btnRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = 10 }
+        }
+        val tvTestStatus = TextView(this).apply {
+            setTextColor(getColor(R.color.eink_black))
+            textSize = 13f
+            setPadding(0, 10, 0, 0)
+        }
+
+        val btnPickModel = Button(this, null, 0, R.style.EinkButton).apply {
+            text = "快速選模型"
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setOnClickListener {
+                val presets = GeminiClient.FREE_TIER_MODELS.toTypedArray()
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("選擇免費層推薦模型")
+                    .setItems(presets) { _, idx -> etModel.setText(presets[idx]) }
+                    .show()
+            }
+        }
+        val btnTest = Button(this, null, 0, R.style.EinkButton).apply {
+            text = "測試連線／偵測模型"
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.3f)
+                .apply { marginStart = 8 }
+            setOnClickListener {
+                val key = etKey.text.toString().trim()
+                val mod = etModel.text.toString().trim().ifEmpty { "gemini-3.8-flash" }
+                if (key.isEmpty()) {
+                    tvTestStatus.text = "請先貼上 API Key"
+                    return@setOnClickListener
+                }
+                tvTestStatus.text = "正在測試連線並偵測可用免費模型…"
+                scope.launch {
+                    try {
+                        val res = withContext(Dispatchers.IO) {
+                            val models = runCatching { GeminiClient.listAvailableModels(key) }.getOrDefault(emptyList())
+                            val ping = GeminiClient.generateText(key, mod, "Reply with just: OK")
+                            ping to models
+                        }
+                        val (ping, models) = res
+                        etModel.setText(ping.modelUsed)
+                        val extra = if (models.isNotEmpty()) "\n可用 Flash 模型：${models.take(4).joinToString(", ")}" else ""
+                        tvTestStatus.text = "✓ 連線成功！使用模型：${ping.modelUsed}$extra"
+                    } catch (e: Exception) {
+                        tvTestStatus.text = "✕ 連線失敗：${e.message}"
+                    }
+                }
+            }
+        }
+        btnRow.addView(btnPickModel)
+        btnRow.addView(btnTest)
+
+        container.addView(tvGuide)
+        container.addView(etKey)
+        container.addView(etModel)
+        container.addView(btnRow)
+        container.addView(tvTestStatus)
+
+        AlertDialog.Builder(this)
+            .setTitle("🤖 Gemini 免費 API 設定")
+            .setView(container)
+            .setPositiveButton("儲存") { _, _ ->
+                app.prefs.geminiApiKey = etKey.text.toString().trim()
+                app.prefs.geminiModel = etModel.text.toString().trim().ifEmpty { "gemini-3.8-flash" }
+                if (::epopController.isInitialized) epopController.refreshHeader()
+                toast(if (app.prefs.hasGeminiKey()) "已儲存 Gemini API 設定" else "已清除 Gemini API Key（純離線模式）")
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun showWordAiDeepDiveDialog(word: String, baseMeaning: String) {
+        val cacheKey = "word_$word"
+        val cached = app.db.getAiCache(cacheKey)
+        if (cached != null) {
+            showAiResultDialog(word, cached, baseMeaning)
+            return
+        }
+        if (!app.prefs.hasGeminiKey()) {
+            showGeminiSetupDialog()
+            return
+        }
+        showBanner("🤖 Gemini 正在解析「$word」（記憶法・例句・近義詞）…")
+        scope.launch {
+            try {
+                val formatted = withContext(Dispatchers.IO) {
+                    val res = GeminiClient.explainWordDeepDive(
+                        apiKey = app.prefs.geminiApiKey,
+                        model = app.prefs.geminiModel,
+                        word = word,
+                        baseMeaning = baseMeaning.lines().firstOrNull().orEmpty(),
+                        cefr = app.prefs.cefrLevel
+                    )
+                    val text = "【Gemini AI 詳解（${res.modelUsed}）】\n\n${res.text}"
+                    app.db.putAiCache(cacheKey, text)
+                    text
+                }
+                hideBanner()
+                showAiResultDialog(word, formatted, baseMeaning)
+            } catch (e: Exception) {
+                hideBanner()
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Gemini AI 連線失敗")
+                    .setMessage(e.message ?: "無法連線至 Gemini API，請確認 Wi-Fi 與金鑰設定。")
+                    .setPositiveButton("設定 API Key") { _, _ -> showGeminiSetupDialog() }
+                    .setNegativeButton("關閉", null)
+                    .show()
+            }
+        }
+    }
+
+    private fun showAiResultDialog(word: String, content: String, baseMeaning: String) {
+        AlertDialog.Builder(this)
+            .setTitle("🤖 AI 深度解析：$word")
+            .setMessage(content)
+            .setPositiveButton("關閉", null)
+            .setNeutralButton("🔊 發音") { _, _ -> speakText(word) }
+            .setNegativeButton("重新生成") { _, _ ->
+                if (!app.prefs.hasGeminiKey()) {
+                    showGeminiSetupDialog()
+                } else {
+                    app.db.putAiCache("word_$word", "")
+                    scope.launch {
+                        showBanner("🤖 重新生成「$word」解析中…")
+                        try {
+                            val fresh = withContext(Dispatchers.IO) {
+                                val res = GeminiClient.explainWordDeepDive(
+                                    apiKey = app.prefs.geminiApiKey,
+                                    model = app.prefs.geminiModel,
+                                    word = word,
+                                    baseMeaning = baseMeaning.lines().firstOrNull().orEmpty(),
+                                    cefr = app.prefs.cefrLevel
+                                )
+                                val text = "【Gemini AI 詳解（${res.modelUsed}）】\n\n${res.text}"
+                                app.db.putAiCache("word_$word", text)
+                                text
+                            }
+                            hideBanner()
+                            showAiResultDialog(word, fresh, baseMeaning)
+                        } catch (e: Exception) {
+                            hideBanner()
+                            toast("重新生成失敗：${e.message}")
+                        }
+                    }
+                }
+            }
             .show()
     }
 
@@ -1390,8 +1686,8 @@ class MainActivity : AppCompatActivity() {
         return fallback
     }
 
-    private fun speakText(text: String) {
-        app.tts.speak(text) { err ->
+    private fun speakText(text: String, rateOverride: Float? = null) {
+        app.tts.speak(text, rateOverride) { err ->
             if (err != null) toast(err)
         }
     }

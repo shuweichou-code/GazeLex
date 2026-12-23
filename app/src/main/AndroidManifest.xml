@@ -1,10 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Required on Android 11+ (HyRead Gaze Note Plus / Pro Note) to discover offline TTS engines -->
+    <!-- Optional online access for Gemini Free Tier AI features (all core dictionary/SRS features remain 100% offline) -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Microphone access for Epop speaking/shadowing practice -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Required on Android 11+ (HyRead Gaze Note Plus / Pro Note) to discover TTS & SpeechRecognizer -->
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
         </intent>
     </queries>
 

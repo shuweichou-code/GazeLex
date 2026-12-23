@@ -11,6 +11,7 @@ class DictEntryAdapter(
     private val isSavedChecker: (String) -> Boolean,
     private val onSpeak: (DictEntry) -> Unit,
     private val onSave: (DictEntry) -> Unit,
+    private val onAiExplain: (DictEntry) -> Unit,
     private val onSelectHistoryWord: (String) -> Unit
 ) : RecyclerView.Adapter<DictEntryAdapter.VH>() {
 
@@ -52,6 +53,7 @@ class DictEntryAdapter(
                 b.tvItemExample.visibility = View.GONE
                 b.btnItemSpeak.visibility = View.GONE
                 b.btnItemSave.visibility = View.GONE
+                b.btnItemAiExplain.visibility = View.GONE
                 b.root.setOnClickListener { onSelectHistoryWord(row.word) }
             }
 
@@ -93,6 +95,9 @@ class DictEntryAdapter(
                     onSave(e)
                     notifyItemChanged(holder.bindingAdapterPosition)
                 }
+
+                b.btnItemAiExplain.visibility = View.VISIBLE
+                b.btnItemAiExplain.setOnClickListener { onAiExplain(e) }
             }
         }
     }

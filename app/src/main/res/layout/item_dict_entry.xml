@@ -87,6 +87,16 @@
             android:minHeight="40dp"
             android:text="＋ 加入生字本"
             android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btnItemAiExplain"
+            style="@style/EinkButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:minHeight="40dp"
+            android:text="🤖 AI 詳解"
+            android:textSize="14sp" />
     </LinearLayout>
 
 </LinearLayout>

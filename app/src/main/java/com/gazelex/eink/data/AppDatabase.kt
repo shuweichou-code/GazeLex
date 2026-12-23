@@ -17,7 +17,7 @@ class AppDatabase(private val context: Context) :
 
     companion object {
         private const val DB_NAME = "gazelex.db"
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 2
         private const val PREBUILT_ASSET = "gazelex_prebuilt.db.z"
     }
 
@@ -95,10 +95,39 @@ class AppDatabase(private val context: Context) :
             """.trimIndent()
         )
 
+        createEpopTables(db)
+
         val now = System.currentTimeMillis()
         db.execSQL(
             "INSERT INTO decks (name, description, created_at) VALUES (?, ?, ?)",
             arrayOf("預設生字本", "查字時一鍵收藏的個人生字本", now)
+        )
+    }
+
+    private fun createEpopTables(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS mistakes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                kind TEXT NOT NULL,
+                item_key TEXT NOT NULL,
+                prompt TEXT NOT NULL,
+                answer TEXT NOT NULL,
+                explanation TEXT NOT NULL DEFAULT '',
+                miss_count INTEGER NOT NULL DEFAULT 1,
+                last_missed_at INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS idx_mistakes_kind_key ON mistakes(kind, item_key)")
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS ai_cache (
+                cache_key TEXT PRIMARY KEY,
+                response TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            )
+            """.trimIndent()
         )
     }
 
@@ -107,7 +136,11 @@ class AppDatabase(private val context: Context) :
         db.setForeignKeyConstraintsEnabled(true)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            createEpopTables(db)
+        }
+    }
 
     /**
      * Installs the pre-indexed compressed SQLite database (124,800+ ECDICT Traditional Chinese entries
@@ -702,4 +735,144 @@ class AppDatabase(private val context: Context) :
             createdAt = c.getLong(c.getColumnIndexOrThrow("created_at"))
         )
     }
+
+    // ==================== EPOP MISTAKE NOTEBOOK ====================
+
+    fun recordMistake(
+        kind: String,
+        itemKey: String,
+        prompt: String,
+        answer: String,
+        explanation: String = ""
+    ) {
+        val cleanKey = itemKey.trim().lowercase()
+        if (cleanKey.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val db = writableDatabase
+        var existingId: Long? = null
+        var existingCount = 0
+        db.rawQuery(
+            "SELECT id, miss_count FROM mistakes WHERE kind = ? AND item_key = ? LIMIT 1",
+            arrayOf(kind, cleanKey)
+        ).use { c ->
+            if (c.moveToFirst()) {
+                existingId = c.getLong(0)
+                existingCount = c.getInt(1)
+            }
+        }
+        if (existingId != null) {
+            val cv = ContentValues().apply {
+                put("prompt", prompt)
+                put("answer", answer)
+                if (explanation.isNotBlank()) put("explanation", explanation)
+                put("miss_count", existingCount + 1)
+                put("last_missed_at", now)
+            }
+            db.update("mistakes", cv, "id = ?", arrayOf(existingId.toString()))
+        } else {
+            val cv = ContentValues().apply {
+                put("kind", kind)
+                put("item_key", cleanKey)
+                put("prompt", prompt)
+                put("answer", answer)
+                put("explanation", explanation)
+                put("miss_count", 1)
+                put("last_missed_at", now)
+            }
+            db.insert("mistakes", null, cv)
+        }
+    }
+
+    fun listMistakes(limit: Int = 100): List<MistakeItem> {
+        val list = mutableListOf<MistakeItem>()
+        readableDatabase.rawQuery(
+            "SELECT id, kind, item_key, prompt, answer, explanation, miss_count, last_missed_at FROM mistakes ORDER BY last_missed_at DESC LIMIT ?",
+            arrayOf(limit.toString())
+        ).use { c ->
+            while (c.moveToNext()) {
+                list.add(
+                    MistakeItem(
+                        id = c.getLong(0),
+                        kind = c.getString(1),
+                        itemKey = c.getString(2),
+                        prompt = c.getString(3),
+                        answer = c.getString(4),
+                        explanation = c.getString(5),
+                        missCount = c.getInt(6),
+                        lastMissedAt = c.getLong(7)
+                    )
+                )
+            }
+        }
+        return list
+    }
+
+    fun getMistakeCount(): Int {
+        readableDatabase.rawQuery("SELECT COUNT(*) FROM mistakes", null).use { c ->
+            return if (c.moveToFirst()) c.getInt(0) else 0
+        }
+    }
+
+    fun resolveMistake(id: Long) {
+        writableDatabase.delete("mistakes", "id = ?", arrayOf(id.toString()))
+    }
+
+    fun clearAllMistakes() {
+        writableDatabase.delete("mistakes", null, null)
+    }
+
+    // ==================== GEMINI AI CACHE (OFFLINE REUSE) ====================
+
+    fun getAiCache(cacheKey: String): String? {
+        readableDatabase.rawQuery(
+            "SELECT response FROM ai_cache WHERE cache_key = ? LIMIT 1",
+            arrayOf(cacheKey.lowercase())
+        ).use { c ->
+            return if (c.moveToFirst()) c.getString(0) else null
+        }
+    }
+
+    fun putAiCache(cacheKey: String, response: String) {
+        if (response.isBlank()) return
+        writableDatabase.execSQL(
+            "INSERT OR REPLACE INTO ai_cache (cache_key, response, created_at) VALUES (?, ?, ?)",
+            arrayOf(cacheKey.lowercase(), response, System.currentTimeMillis())
+        )
+    }
+
+    // ==================== PLACEMENT TEST HELPERS ====================
+
+    /**
+     * Fetches a random card from graded deck Lv.(levelIndex+1), where levelIndex is 0..5 (CEFR A1..C2).
+     */
+    fun getPlacementCandidate(levelIndex: Int, excludeWords: Set<String>): VocabCard? {
+        val targetDeckPrefix = "Lv.${(levelIndex + 1).coerceIn(1, 6)} "
+        var deckId: Long? = null
+        readableDatabase.rawQuery(
+            "SELECT id FROM decks WHERE name LIKE ? LIMIT 1",
+            arrayOf("$targetDeckPrefix%")
+        ).use { c ->
+            if (c.moveToFirst()) deckId = c.getLong(0)
+        }
+        val queryDeckId = deckId ?: listDecks().firstOrNull { it.cardCount >= 10 }?.id ?: return null
+        val sample = getRandomCardsForQuiz(queryDeckId, limit = 15)
+        return sample.firstOrNull { it.word.lowercase() !in excludeWords } ?: sample.firstOrNull()
+    }
+
+    fun getRandomDistractors(excludeWord: String, count: Int = 3): List<VocabCard> {
+        val list = mutableListOf<VocabCard>()
+        readableDatabase.rawQuery(
+            "SELECT * FROM vocab_cards WHERE lower(word) != lower(?) AND length(meaning) > 1 ORDER BY RANDOM() LIMIT ?",
+            arrayOf(excludeWord, (count + 5).toString())
+        ).use { c ->
+            while (c.moveToNext() && list.size < count) {
+                val card = readVocabCard(c)
+                if (list.none { it.meaning == card.meaning }) {
+                    list.add(card)
+                }
+            }
+        }
+        return list
+    }
 }
+

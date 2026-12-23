@@ -58,3 +58,15 @@ enum class SrsRating {
     GOOD,
     EASY
 }
+
+data class MistakeItem(
+    val id: Long = 0,
+    val kind: String, // "VOCAB", "GRAMMAR", "LISTENING"
+    val itemKey: String,
+    val prompt: String,
+    val answer: String,
+    val explanation: String = "",
+    val missCount: Int = 1,
+    val lastMissedAt: Long = System.currentTimeMillis()
+)
+

@@ -24,7 +24,7 @@ class TtsManager(
 
     fun isReady(): Boolean = ready
 
-    fun speak(text: String, onStatus: ((String?) -> Unit)? = null) {
+    fun speak(text: String, speechRateOverride: Float? = null, onStatus: ((String?) -> Unit)? = null) {
         val cleaned = text.trim()
         if (cleaned.isEmpty()) return
         val engine = tts
@@ -44,7 +44,8 @@ class TtsManager(
             }
         }
 
-        engine.setSpeechRate(prefs.ttsSpeechRate.coerceIn(0.5f, 2.0f))
+        val rate = (speechRateOverride ?: prefs.ttsSpeechRate).coerceIn(0.5f, 2.0f)
+        engine.setSpeechRate(rate)
         engine.speak(cleaned, TextToSpeech.QUEUE_FLUSH, null, "gazelex_${System.currentTimeMillis()}")
         onStatus?.invoke(null)
     }

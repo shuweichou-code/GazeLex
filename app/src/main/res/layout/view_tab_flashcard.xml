@@ -184,6 +184,28 @@
                     android:layout_marginTop="8dp"
                     android:textColor="@color/eink_ink_secondary"
                     android:textSize="14sp" />
+
+                <Button
+                    android:id="@+id/btnFcAiExplain"
+                    style="@style/EinkButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="10dp"
+                    android:minHeight="40dp"
+                    android:text="🤖 Gemini AI 記憶法與例句"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tvFcAiBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_eink_box"
+                    android:lineSpacingMultiplier="1.3"
+                    android:padding="10dp"
+                    android:textColor="@color/eink_black"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

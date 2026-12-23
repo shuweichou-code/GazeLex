@@ -35,10 +35,6 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("stylus_only_mode", false)
         set(value) = sp.edit().putBoolean("stylus_only_mode", value).apply()
 
-    /**
-     * Active study deck for Flashcard / Quiz / Handwriting.
-     * Defaults to Deck 2 (Lv.1 基礎核心字彙) so users can study immediately out of the box.
-     */
     var activeDeckId: Long
         get() = sp.getLong("active_deck_id", 2L)
         set(value) = sp.edit().putLong("active_deck_id", value).apply()
@@ -50,4 +46,51 @@ class Prefs(context: Context) {
     var starterSeeded: Boolean
         get() = sp.getBoolean("starter_seeded_v3", false)
         set(value) = sp.edit().putBoolean("starter_seeded_v3", value).apply()
+
+    // ==================== GEMINI FREE API SETTINGS ====================
+
+    var geminiApiKey: String
+        get() = sp.getString("gemini_api_key", "")?.trim().orEmpty()
+        set(value) = sp.edit().putString("gemini_api_key", value.trim()).apply()
+
+    var geminiModel: String
+        get() = sp.getString("gemini_model", "gemini-3.8-flash")?.trim().takeIf { !it.isNullOrEmpty() }
+            ?: "gemini-3.8-flash"
+        set(value) = sp.edit().putString("gemini_model", value.trim()).apply()
+
+    fun hasGeminiKey(): Boolean = geminiApiKey.isNotBlank()
+
+    // ==================== EPOP GAMIFICATION & CEFR ====================
+
+    var cefrLevel: String
+        get() = sp.getString("epop_cefr_level", "B1") ?: "B1"
+        set(value) = sp.edit().putString("epop_cefr_level", value).apply()
+
+    var estimatedVocabSize: Int
+        get() = sp.getInt("epop_est_vocab", 0)
+        set(value) = sp.edit().putInt("epop_est_vocab", value).apply()
+
+    var totalXp: Int
+        get() = sp.getInt("epop_total_xp", 0)
+        set(value) = sp.edit().putInt("epop_total_xp", value.coerceAtLeast(0)).apply()
+
+    var streakDays: Int
+        get() = sp.getInt("epop_streak_days", 0)
+        set(value) = sp.edit().putInt("epop_streak_days", value.coerceAtLeast(0)).apply()
+
+    var lastStudyDate: String
+        get() = sp.getString("epop_last_study_date", "") ?: ""
+        set(value) = sp.edit().putString("epop_last_study_date", value).apply()
+
+    var dailyGoalTarget: Int
+        get() = sp.getInt("epop_daily_goal", 20).coerceIn(5, 100)
+        set(value) = sp.edit().putInt("epop_daily_goal", value.coerceIn(5, 100)).apply()
+
+    var dailyDoneCount: Int
+        get() = sp.getInt("epop_daily_done_count", 0)
+        set(value) = sp.edit().putInt("epop_daily_done_count", value.coerceAtLeast(0)).apply()
+
+    var dailyDoneDate: String
+        get() = sp.getString("epop_daily_done_date", "") ?: ""
+        set(value) = sp.edit().putString("epop_daily_done_date", value).apply()
 }
