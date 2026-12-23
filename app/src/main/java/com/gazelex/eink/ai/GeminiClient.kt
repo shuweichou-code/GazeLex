@@ -82,6 +82,30 @@ object GeminiClient {
         val suggestedReplies: List<String>
     )
 
+    data class TokoReply(
+        val userTranscript: String,
+        val aiEnglish: String,
+        val aiChinese: String,
+        val correctedEnglish: String,
+        val nativeUpgrade: String,
+        val pronunciationFeedback: String,
+        val explanation: String,
+        val usedTargetWords: List<String>,
+        val suggestedReplies: List<String>
+    )
+
+    data class AudioShadowingResult(
+        val transcript: String,
+        val pronunciationScore: Int,
+        val feedback: String
+    )
+
+    data class StuckPhraseSuggestion(
+        val english: String,
+        val tone: String,
+        val note: String
+    )
+
     /**
      * Generates text using the user's preferred Gemini model, automatically falling back
      * across free-tier models on 404/429 model-unavailable errors.
@@ -122,11 +146,67 @@ object GeminiClient {
                 if (e.code == 401 || e.code == 403) throw e
                 // On 404 (retired model) or 429 (model quota), try next free-tier fallback model
             } catch (e: Exception) {
-                lastError = e
                 throw e
             }
         }
         throw lastError ?: IllegalStateException("無法連線至 Gemini API，請檢查 Wi-Fi 與 API Key。")
+    }
+
+    /**
+     * Multimodal generateContent accepting a WAV/MP3 audio clip alongside a text prompt.
+     * Enables true voice conversation and pronunciation evaluation even on e-readers
+     * without Google Speech Services installed.
+     */
+    fun generateTextWithAudio(
+        apiKey: String,
+        preferredModel: String,
+        prompt: String,
+        audioBytes: ByteArray,
+        audioMimeType: String = "audio/wav",
+        systemInstruction: String = "",
+        temperature: Double = 0.5
+    ): AiResult {
+        val cleanKey = apiKey.trim()
+        if (cleanKey.isEmpty()) {
+            throw IllegalStateException("尚未設定 Gemini 免費 API Key，請先點右上角「設定 → Gemini 免費 API 設定」輸入金鑰。")
+        }
+        if (audioBytes.isEmpty()) {
+            throw IllegalArgumentException("錄音內容為空，請靠近麥克風再試一次。")
+        }
+
+        val candidates = LinkedHashSet<String>()
+        if (preferredModel.isNotBlank()) candidates.add(preferredModel.trim())
+        candidates.addAll(FREE_TIER_MODELS)
+
+        val payload = buildAudioPromptRequestJson(
+            prompt = prompt,
+            audioBytes = audioBytes,
+            audioMimeType = audioMimeType,
+            systemInstruction = systemInstruction,
+            temperature = temperature
+        )
+
+        var lastError: Exception? = null
+        for (model in candidates) {
+            try {
+                val rawJson = postRawPayload(
+                    apiKey = cleanKey,
+                    model = model,
+                    payload = payload,
+                    readTimeoutMs = 45_000
+                )
+                val text = extractTextFromResponse(rawJson)
+                if (text.isNotBlank()) {
+                    return AiResult(text = text.trim(), modelUsed = model)
+                }
+            } catch (e: HttpStatusException) {
+                lastError = e
+                if (e.code == 401 || e.code == 403) throw e
+            } catch (e: Exception) {
+                throw e
+            }
+        }
+        throw lastError ?: IllegalStateException("無法連線至 Gemini 語音理解服務，請檢查 Wi-Fi 與 API Key。")
     }
 
     /**
@@ -334,6 +414,198 @@ object GeminiClient {
         return reply to res.modelUsed
     }
 
+    // ==================== TOKO VOICE TUTOR & PLAN A AI FEATURES ====================
+
+    /**
+     * Toko-style contextual speaking turn supporting BOTH text input and direct WAV voice recording.
+     * Integrates today's Epop target words (nudging the learner to use them) and returns structured
+     * grammar correction, more natural native upgrade, pronunciation feedback, and suggested replies.
+     */
+    fun tokoRoleplayTurn(
+        apiKey: String,
+        model: String,
+        scenarioTitle: String,
+        scenarioDesc: String,
+        cefr: String,
+        history: List<ChatTurn>,
+        targetWords: List<String>,
+        userText: String = "",
+        audioWavBytes: ByteArray? = null
+    ): Pair<TokoReply, String> {
+        val historyText = history.takeLast(8).joinToString("\n") { turn ->
+            val who = if (turn.role == "user") "Learner" else "Partner"
+            "$who: ${turn.text}"
+        }
+        val targetsLine = if (targetWords.isEmpty()) {
+            "（本次無指定目標單字）"
+        } else {
+            targetWords.joinToString(", ")
+        }
+        val inputLine = if (audioWavBytes != null && audioWavBytes.isNotEmpty()) {
+            "學習者剛剛透過「麥克風語音錄音」回答（請直接聆聽附帶的音檔，先精準轉寫為 userTranscript，並評估其發音、連音與語調；若學習者卡詞夾雜中文，也請理解意思並在 correctedEnglish / nativeUpgrade 教他正確英文說法）。"
+        } else {
+            "學習者剛剛說：「$userText」（若學習者卡詞夾雜中文，請理解意思並在 correctedEnglish / nativeUpgrade 教他道地英文）。"
+        }
+
+        val prompt = """
+            你是 Toko 風格的真人感英語口說實戰夥伴＋教練，正在進行「方案 A：Epop ＋ Toko 實戰對話」。
+            情境話題：$scenarioTitle（$scenarioDesc）
+            學習者程度：CEFR $cefr
+            今日 Epop 實戰目標字（鼓勵學習者刻意造句用到）：$targetsLine
+            過去對話：
+            ${historyText.ifBlank { "(剛開始對話)" }}
+
+            $inputLine
+
+            請嚴格只回傳純 JSON（不要加 ```json 或額外文字），欄位如下：
+            {
+              "userTranscript": "學習者剛剛實際說的英文句子（若為語音則忠實轉錄；若為文字則原樣回填）",
+              "aiEnglish": "你身為對話夥伴的自然英文接話（1-2句，結尾可拋一個自然問題延續對話，並適時創造機會讓學習者用到未使用的目標字）",
+              "aiChinese": "aiEnglish 的自然繁體中文翻譯",
+              "correctedEnglish": "修正學習者文法／用字錯誤後的正確英文整句（若原句完全無文法錯誤可填原句或空字串）",
+              "nativeUpgrade": "更像母語人士的道地、自然替代表達（1句自然口語英文，適合用來跟讀背誦）",
+              "pronunciationFeedback": "若有語音檔，用台灣繁體中文簡評發音清晰度、重音或連音技巧（40字內）；若為純文字輸入則留空字串",
+              "explanation": "用台灣繁體中文簡潔說明修正原因與為什麼 nativeUpgrade 更自然（60字內）",
+              "usedTargetWords": ["若學習者這句有成功用到今日目標字，列出原目標字；否則空陣列"],
+              "suggestedReplies": ["下一句自然回覆提示1（若還有未用的目標字，請務必在這句示範怎麼自然用進去）", "下一句自然回覆提示2"]
+            }
+        """.trimIndent()
+
+        val sysPrompt = "你是 Toko 風格的專業英語口說家教，擅長給台灣學習者即時糾正與更自然的母語替代表達。回覆永遠嚴格輸出合法 JSON。"
+        val res = if (audioWavBytes != null && audioWavBytes.isNotEmpty()) {
+            generateTextWithAudio(
+                apiKey = apiKey,
+                preferredModel = model,
+                prompt = prompt,
+                audioBytes = audioWavBytes,
+                audioMimeType = "audio/wav",
+                systemInstruction = sysPrompt,
+                temperature = 0.65
+            )
+        } else {
+            generateText(
+                apiKey = apiKey,
+                preferredModel = model,
+                prompt = prompt,
+                systemInstruction = sysPrompt,
+                temperature = 0.65
+            )
+        }
+        return parseTokoReply(res.text, fallbackUserText = userText) to res.modelUsed
+    }
+
+    internal fun parseTokoReply(rawText: String, fallbackUserText: String = ""): TokoReply {
+        val obj = parseJsonObjectFromText(rawText)
+        val suggestions = mutableListOf<String>()
+        obj.optJSONArray("suggestedReplies")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val s = arr.optString(i).trim()
+                if (s.isNotEmpty()) suggestions.add(s)
+            }
+        }
+        val usedTargets = mutableListOf<String>()
+        obj.optJSONArray("usedTargetWords")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val s = arr.optString(i).trim()
+                if (s.isNotEmpty()) usedTargets.add(s)
+            }
+        }
+        return TokoReply(
+            userTranscript = obj.optString("userTranscript").trim().ifBlank { fallbackUserText },
+            aiEnglish = obj.optString("aiEnglish").trim().ifBlank { "That makes sense! Could you tell me a bit more?" },
+            aiChinese = obj.optString("aiChinese").trim(),
+            correctedEnglish = obj.optString("correctedEnglish").trim(),
+            nativeUpgrade = obj.optString("nativeUpgrade").trim(),
+            pronunciationFeedback = obj.optString("pronunciationFeedback").trim(),
+            explanation = obj.optString("explanation").trim(),
+            usedTargetWords = usedTargets,
+            suggestedReplies = suggestions
+        )
+    }
+
+    /**
+     * Helps learners who get stuck mid-conversation by translating a Chinese word/idea into
+     * 3 natural English expressions tailored to the active Toko conversation scenario.
+     */
+    fun translateChineseStuckPhrase(
+        apiKey: String,
+        model: String,
+        chineseQuery: String,
+        scenarioTitle: String,
+        cefr: String
+    ): Pair<List<StuckPhraseSuggestion>, String> {
+        val prompt = """
+            學習者在英文實戰對話（情境：$scenarioTitle，程度 CEFR $cefr）中突然卡詞，想用英文表達：「$chineseQuery」。
+            請提供 3 個最實用的道地英文說法（從簡單直白到母語道地）。
+            請嚴格只回傳 JSON（不要加 ```json 或額外說明）：
+            {
+              "options": [
+                {"english": "英文表達1（完整片語或短句）", "tone": "日常自然", "note": "繁體中文使用重點（25字內）"},
+                {"english": "英文表達2", "tone": "禮貌職場", "note": "繁體中文使用重點（25字內）"},
+                {"english": "英文表達3", "tone": "簡短口語", "note": "繁體中文使用重點（25字內）"}
+              ]
+            }
+        """.trimIndent()
+        val res = generateText(apiKey, model, prompt, temperature = 0.5)
+        val obj = parseJsonObjectFromText(res.text)
+        val list = mutableListOf<StuckPhraseSuggestion>()
+        obj.optJSONArray("options")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val item = arr.optJSONObject(i) ?: continue
+                val en = item.optString("english").trim()
+                if (en.isNotEmpty()) {
+                    list.add(
+                        StuckPhraseSuggestion(
+                            english = en,
+                            tone = item.optString("tone").ifBlank { "實用" },
+                            note = item.optString("note")
+                        )
+                    )
+                }
+            }
+        }
+        return list to res.modelUsed
+    }
+
+    /**
+     * Evaluates a learner's actual WAV voice recording against a target English sentence
+     * (used in Epop shadowing and Plan A Phase 3 corrected-sentence replay drill).
+     */
+    fun evaluateSpokenAudioShadowing(
+        apiKey: String,
+        model: String,
+        targetSentence: String,
+        audioWavBytes: ByteArray
+    ): Pair<AudioShadowingResult, String> {
+        val prompt = """
+            學習者正在大聲跟讀這句標準英文：
+            "$targetSentence"
+            請聆聽附帶的學習者錄音，忠實轉錄他實際唸出的英文，並評分發音清晰度與流暢度（0-100）。
+            請嚴格只回傳純 JSON（不要加 ```json）：
+            {
+              "transcript": "忠實轉錄學習者實際唸出的英文（不可直接抄標準句）",
+              "pronunciationScore": 85,
+              "feedback": "用台灣繁體中文給出簡潔發音建議（指出哪個字重音／尾音／連音可更好＋一句鼓勵，80字內）"
+            }
+        """.trimIndent()
+        val res = generateTextWithAudio(
+            apiKey = apiKey,
+            preferredModel = model,
+            prompt = prompt,
+            audioBytes = audioWavBytes,
+            audioMimeType = "audio/wav",
+            systemInstruction = "你是專業英語發音教練，請客觀聆聽音檔並嚴格回傳 JSON。",
+            temperature = 0.3
+        )
+        val obj = parseJsonObjectFromText(res.text)
+        val parsed = AudioShadowingResult(
+            transcript = obj.optString("transcript").trim(),
+            pronunciationScore = obj.optInt("pronunciationScore", 80).coerceIn(0, 100),
+            feedback = obj.optString("feedback").trim()
+        )
+        return parsed to res.modelUsed
+    }
+
     // ==================== HTTP & JSON HELPERS ====================
 
     private fun postGenerateContent(
@@ -343,17 +615,26 @@ object GeminiClient {
         systemInstruction: String,
         temperature: Double
     ): String {
+        val payload = buildRequestJson(prompt, systemInstruction, temperature)
+        return postRawPayload(apiKey, model, payload, readTimeoutMs = 35_000)
+    }
+
+    private fun postRawPayload(
+        apiKey: String,
+        model: String,
+        payload: String,
+        readTimeoutMs: Int = 35_000
+    ): String {
         val endpoint = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
         val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             doOutput = true
             connectTimeout = 15_000
-            readTimeout = 35_000
+            readTimeout = readTimeoutMs
             setRequestProperty("Content-Type", "application/json; charset=UTF-8")
             setRequestProperty("x-goog-api-key", apiKey)
         }
 
-        val payload = buildRequestJson(prompt, systemInstruction, temperature)
         try {
             OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(payload) }
             val code = conn.responseCode
@@ -384,6 +665,41 @@ object GeminiClient {
             JSONObject()
                 .put("temperature", temperature)
                 .put("maxOutputTokens", 1024)
+        )
+        return root.toString()
+    }
+
+    internal fun buildAudioPromptRequestJson(
+        prompt: String,
+        audioBytes: ByteArray,
+        audioMimeType: String = "audio/wav",
+        systemInstruction: String = "",
+        temperature: Double = 0.5
+    ): String {
+        val root = JSONObject()
+        if (systemInstruction.isNotBlank()) {
+            root.put(
+                "systemInstruction",
+                JSONObject().put("parts", JSONArray().put(JSONObject().put("text", systemInstruction)))
+            )
+        }
+        val b64Audio = java.util.Base64.getEncoder().encodeToString(audioBytes)
+        val audioPart = JSONObject().put(
+            "inlineData",
+            JSONObject()
+                .put("mimeType", audioMimeType)
+                .put("data", b64Audio)
+        )
+        val textPart = JSONObject().put("text", prompt)
+        val contentObj = JSONObject()
+            .put("role", "user")
+            .put("parts", JSONArray().put(audioPart).put(textPart))
+        root.put("contents", JSONArray().put(contentObj))
+        root.put(
+            "generationConfig",
+            JSONObject()
+                .put("temperature", temperature)
+                .put("maxOutputTokens", 1280)
         )
         return root.toString()
     }

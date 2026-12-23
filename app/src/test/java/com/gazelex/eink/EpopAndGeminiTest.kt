@@ -4,6 +4,7 @@ import com.gazelex.eink.ai.GeminiClient
 import com.gazelex.eink.epop.GamificationEngine
 import com.gazelex.eink.epop.GrammarBank
 import com.gazelex.eink.epop.PlacementTestEngine
+import com.gazelex.eink.epop.PlanASessionEngine
 import com.gazelex.eink.epop.SentenceAssembler
 import com.gazelex.eink.epop.SpeakingEvaluator
 import org.junit.Assert.assertEquals
@@ -132,5 +133,87 @@ class EpopAndGeminiTest {
         assertTrue(extracted != null)
         assertEquals(100, extracted!!.first.size)
         assertEquals("audio/L16;codec=pcm;rate=24000", extracted.second)
+    }
+
+    @Test
+    fun planATargetWordMatchingAndSerializationWork() {
+        // Exact, inflected, and multi-word phrase matching
+        assertTrue(PlanASessionEngine.matchesTargetWord("We are negotiating the final timeline.", "negotiate"))
+        assertTrue(PlanASessionEngine.matchesTargetWord("I followed up with the client this morning.", "follow up"))
+        assertTrue(PlanASessionEngine.matchesTargetWord("Let's double check our itinerary before boarding.", "itinerary"))
+        assertFalse(PlanASessionEngine.matchesTargetWord("Let's meet tomorrow morning.", "negotiate"))
+
+        // Targets JSON round-trip
+        val targets = listOf(
+            PlanASessionEngine.DailyTargetWord("negotiate", "協商", true),
+            PlanASessionEngine.DailyTargetWord("follow up", "追蹤進度", false)
+        )
+        val targetsJson = PlanASessionEngine.serializeTargetsJson(targets)
+        val parsedTargets = PlanASessionEngine.parseTargetsJson(targetsJson)
+        assertEquals(2, parsedTargets.size)
+        assertEquals("negotiate", parsedTargets[0].word)
+        assertTrue(parsedTargets[0].usedInToko)
+        assertFalse(parsedTargets[1].usedInToko)
+
+        // Corrections JSON round-trip
+        val corrs = listOf(
+            PlanASessionEngine.TokoCorrectionItem(
+                id = "c1",
+                scenarioTitle = "💼 商務會議",
+                userOriginal = "I want delay meeting to next week.",
+                correctedEnglish = "I want to delay the meeting to next week.",
+                nativeUpgrade = "Could we push the meeting back to next week?",
+                explanation = "push back 是商務會議中「延期」最自然的道地說法。",
+                practicedCount = 1,
+                createdAt = 123456L
+            )
+        )
+        val corrJson = PlanASessionEngine.serializeCorrectionsJson(corrs)
+        val parsedCorrs = PlanASessionEngine.parseCorrectionsJson(corrJson)
+        assertEquals(1, parsedCorrs.size)
+        assertEquals("Could we push the meeting back to next week?", parsedCorrs[0].bestSentence)
+        assertEquals(1, parsedCorrs[0].practicedCount)
+    }
+
+    @Test
+    fun geminiMultimodalAudioRequestAndTokoReplyParsingWork() {
+        val wav = com.gazelex.eink.tts.WavAudioHelper.pcmToWav(ByteArray(320), sampleRate = 16_000)
+        val reqJson = GeminiClient.buildAudioPromptRequestJson(
+            prompt = "Evaluate learner audio",
+            audioBytes = wav,
+            audioMimeType = "audio/wav",
+            systemInstruction = "Be helpful"
+        )
+        assertTrue(reqJson.contains("\"inlineData\""))
+        assertTrue(reqJson.contains("\"audio/wav\""))
+        assertTrue(reqJson.contains("Evaluate learner audio"))
+        assertTrue(reqJson.contains("systemInstruction"))
+
+        val fakeTokoJson = """
+            ```json
+            {
+              "userTranscript": "We need negotiate the deadline.",
+              "aiEnglish": "Good point! What timeline would work best for your team?",
+              "aiChinese": "說得好！對你們團隊來說哪個時程最合適呢？",
+              "correctedEnglish": "We need to negotiate the deadline.",
+              "nativeUpgrade": "We should work out a more realistic deadline together.",
+              "pronunciationFeedback": "negotiate 的第二音節重音很清楚！",
+              "explanation": "need 後面接不定詞 to + V；商務場合用 work out 更柔和自然。",
+              "usedTargetWords": ["negotiate"],
+              "suggestedReplies": ["Could we push it back by three days?", "Let's align on the key milestones first."]
+            }
+            ```
+        """.trimIndent()
+        val parsed = GeminiClient.parseTokoReply(fakeTokoJson)
+        assertEquals("We need negotiate the deadline.", parsed.userTranscript)
+        assertEquals("We need to negotiate the deadline.", parsed.correctedEnglish)
+        assertEquals("We should work out a more realistic deadline together.", parsed.nativeUpgrade)
+        assertEquals(listOf("negotiate"), parsed.usedTargetWords)
+        assertEquals(2, parsed.suggestedReplies.size)
+
+        // Custom scenario creation
+        val custom = GrammarBank.createCustomScenario("日本自由行點餐")
+        assertTrue(custom.title.contains("日本自由行點餐"))
+        assertTrue(GrammarBank.roleplayScenarios.size >= 8)
     }
 }

@@ -106,4 +106,46 @@ class Prefs(context: Context) {
     var dailyDoneDate: String
         get() = sp.getString("epop_daily_done_date", "") ?: ""
         set(value) = sp.edit().putString("epop_daily_done_date", value).apply()
+
+    // ==================== PLAN A (20-MIN EPOP + TOKO DAILY LOOP) ====================
+
+    var planADate: String
+        get() = sp.getString("plan_a_date", "") ?: ""
+        set(value) = sp.edit().putString("plan_a_date", value).apply()
+
+    var planAPhase1Sec: Int
+        get() = sp.getInt("plan_a_phase1_sec", 0)
+        set(value) = sp.edit().putInt("plan_a_phase1_sec", value.coerceAtLeast(0)).apply()
+
+    var planAPhase2Sec: Int
+        get() = sp.getInt("plan_a_phase2_sec", 0)
+        set(value) = sp.edit().putInt("plan_a_phase2_sec", value.coerceAtLeast(0)).apply()
+
+    var planAPhase3Sec: Int
+        get() = sp.getInt("plan_a_phase3_sec", 0)
+        set(value) = sp.edit().putInt("plan_a_phase3_sec", value.coerceAtLeast(0)).apply()
+
+    var planAEpopDone: Int
+        get() = sp.getInt("plan_a_epop_done", 0)
+        set(value) = sp.edit().putInt("plan_a_epop_done", value.coerceAtLeast(0)).apply()
+
+    var planATokoTurns: Int
+        get() = sp.getInt("plan_a_toko_turns", 0)
+        set(value) = sp.edit().putInt("plan_a_toko_turns", value.coerceAtLeast(0)).apply()
+
+    var planACompletedToday: Boolean
+        get() = sp.getBoolean("plan_a_completed_today", false)
+        set(value) = sp.edit().putBoolean("plan_a_completed_today", value).apply()
+
+    var planATargetsJson: String
+        get() = sp.getString("plan_a_targets_json", "[]") ?: "[]"
+        set(value) = sp.edit().putString("plan_a_targets_json", value).apply()
+
+    var planACorrectionsJson: String
+        get() = sp.getString("plan_a_corrections_json", "[]") ?: "[]"
+        set(value) = sp.edit().putString("plan_a_corrections_json", value).apply()
+
+    var tokoAutoSpeakReply: Boolean
+        get() = sp.getBoolean("toko_auto_speak_reply", true)
+        set(value) = sp.edit().putBoolean("toko_auto_speak_reply", value).apply()
 }

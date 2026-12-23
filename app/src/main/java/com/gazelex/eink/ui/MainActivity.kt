@@ -187,6 +187,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        if (::epopController.isInitialized) epopController.onTabHidden()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         if (::epopController.isInitialized) epopController.onDestroy()
@@ -313,6 +318,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun switchTab(tab: Tab) {
+        val prevTab = currentTab
+        if (prevTab == Tab.EPOP && tab != Tab.EPOP && ::epopController.isInitialized) {
+            epopController.onTabHidden()
+        }
         currentTab = tab
         binding.tabDict.root.visibility = if (tab == Tab.DICT) View.VISIBLE else View.GONE
         binding.tabFlashcard.root.visibility = if (tab == Tab.FLASHCARD) View.VISIBLE else View.GONE

@@ -72,35 +72,72 @@
                     android:background="@color/eink_black" />
             </FrameLayout>
         </LinearLayout>
+        <!-- Plan A 20-Minute Daily Loop Strip -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="@color/eink_subtle_bg"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="6dp"
+            android:paddingBottom="4dp">
+
+            <TextView
+                android:id="@+id/tvPlanAStrip"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="方案A｜①打底 0/8分 → ②Toko 0/10分 → ③複習 0/2分"
+                android:textColor="@color/eink_black"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnPlanANextPhase"
+                style="@style/EinkButton"
+                android:layout_width="wrap_content"
+                android:layout_height="28dp"
+                android:layout_marginStart="6dp"
+                android:minHeight="28dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="進Toko ▶"
+                android:textSize="11sp" />
+        </LinearLayout>
     </LinearLayout>
 
-    <!-- Epop Sub-Mode Switcher (2 compact rows, zero scroll needed) -->
+    <!-- Epop + Toko Sub-Mode Switcher (2 compact rows x 4 buttons, zero scroll needed) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="6dp"
         android:orientation="horizontal">
 
         <Button
             android:id="@+id/btnEpopSubHome"
             style="@style/EinkButton"
             android:layout_width="0dp"
-            android:layout_height="38dp"
+            android:layout_height="36dp"
             android:layout_weight="1"
-            android:minHeight="38dp"
+            android:minHeight="36dp"
             android:paddingStart="2dp"
             android:paddingEnd="2dp"
-            android:text="總覽"
+            android:text="方案A總覽"
             android:textSize="12sp" />
 
         <Button
             android:id="@+id/btnEpopSubCloze"
             style="@style/EinkButton"
             android:layout_width="0dp"
-            android:layout_height="38dp"
+            android:layout_height="36dp"
             android:layout_marginStart="4dp"
-            android:layout_weight="1.15"
-            android:minHeight="38dp"
+            android:layout_weight="1"
+            android:minHeight="36dp"
             android:paddingStart="2dp"
             android:paddingEnd="2dp"
             android:text="例句填空"
@@ -110,10 +147,10 @@
             android:id="@+id/btnEpopSubGrammar"
             style="@style/EinkButton"
             android:layout_width="0dp"
-            android:layout_height="38dp"
+            android:layout_height="36dp"
             android:layout_marginStart="4dp"
-            android:layout_weight="1.15"
-            android:minHeight="38dp"
+            android:layout_weight="1"
+            android:minHeight="36dp"
             android:paddingStart="2dp"
             android:paddingEnd="2dp"
             android:text="文法重組"
@@ -123,13 +160,13 @@
             android:id="@+id/btnEpopSubSpeaking"
             style="@style/EinkButton"
             android:layout_width="0dp"
-            android:layout_height="38dp"
+            android:layout_height="36dp"
             android:layout_marginStart="4dp"
-            android:layout_weight="1.15"
-            android:minHeight="38dp"
+            android:layout_weight="1"
+            android:minHeight="36dp"
             android:paddingStart="2dp"
             android:paddingEnd="2dp"
-            android:text="聽力口說"
+            android:text="聽力跟讀"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -143,38 +180,51 @@
             android:id="@+id/btnEpopSubChat"
             style="@style/EinkButton"
             android:layout_width="0dp"
-            android:layout_height="38dp"
-            android:layout_weight="1.2"
-            android:minHeight="38dp"
+            android:layout_height="36dp"
+            android:layout_weight="1.15"
+            android:minHeight="36dp"
             android:paddingStart="2dp"
             android:paddingEnd="2dp"
-            android:text="AI 實戰會話"
+            android:text="Toko對話"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnEpopSubTokoReview"
+            style="@style/EinkButton"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1.15"
+            android:minHeight="36dp"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp"
+            android:text="修正句(0)"
             android:textSize="12sp" />
 
         <Button
             android:id="@+id/btnEpopSubMistakes"
             style="@style/EinkButton"
             android:layout_width="0dp"
-            android:layout_height="38dp"
+            android:layout_height="36dp"
             android:layout_marginStart="4dp"
-            android:layout_weight="1.1"
-            android:minHeight="38dp"
+            android:layout_weight="1"
+            android:minHeight="36dp"
             android:paddingStart="2dp"
             android:paddingEnd="2dp"
-            android:text="錯題筆記(0)"
+            android:text="錯題(0)"
             android:textSize="12sp" />
 
         <Button
             android:id="@+id/btnEpopSubPlacement"
             style="@style/EinkButton"
             android:layout_width="0dp"
-            android:layout_height="38dp"
+            android:layout_height="36dp"
             android:layout_marginStart="4dp"
-            android:layout_weight="1.1"
-            android:minHeight="38dp"
+            android:layout_weight="0.95"
+            android:minHeight="36dp"
             android:paddingStart="2dp"
             android:paddingEnd="2dp"
-            android:text="20題定級"
+            android:text="定級測驗"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -185,7 +235,7 @@
         android:layout_marginTop="8dp"
         android:layout_weight="1">
 
-        <!-- 1. EPOP HOME DASHBOARD -->
+        <!-- 1. PLAN A + EPOP HOME DASHBOARD -->
         <ScrollView
             android:id="@+id/panelEpopHome"
             android:layout_width="match_parent"
@@ -196,6 +246,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
+                <!-- Hero Card: Plan A 20-Minute Daily Loop -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -206,9 +257,99 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Epop 互動學習中心（支援 Gemini 免費 AI）"
+                        android:text="🔥 方案 A｜每日 20 分鐘 Epop ＋ Toko 實戰訓練"
                         android:textColor="@color/eink_black"
                         android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvPlanAHomeStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingMultiplier="1.35"
+                        android:text="前 8 分鐘輸入打底 → 後 10 分鐘 Toko 情境輸出 → 最後 2 分鐘重播修正句跟讀"
+                        android:textColor="@color/eink_black"
+                        android:textSize="14sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@color/eink_subtle_bg"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="8dp">
+
+                        <TextView
+                            android:id="@+id/tvPlanAHomeTargets"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="🎯 今日實戰目標字：尚未設定（建議在 Epop 選 1～2 個）"
+                            android:textColor="@color/eink_black"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnPlanAManageTargets"
+                            style="@style/EinkButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="34dp"
+                            android:layout_marginStart="6dp"
+                            android:minHeight="34dp"
+                            android:text="管理目標字"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <Button
+                        android:id="@+id/btnPlanAStartPhase1"
+                        style="@style/EinkButtonPrimary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="start|center_vertical"
+                        android:minHeight="46dp"
+                        android:text="① 前 8 分鐘｜Epop 輸入打底（刷單字文法＋跟讀＋標記目標字）"
+                        android:textSize="14sp" />
+
+                    <Button
+                        android:id="@+id/btnPlanAStartPhase2"
+                        style="@style/EinkButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="start|center_vertical"
+                        android:minHeight="46dp"
+                        android:text="② 後 10 分鐘｜Toko 情境語音對話（把目標字造句講出來＋卡詞中文查）"
+                        android:textSize="14sp" />
+
+                    <Button
+                        android:id="@+id/btnPlanAStartPhase3"
+                        style="@style/EinkButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="start|center_vertical"
+                        android:minHeight="46dp"
+                        android:text="③ 最後 2 分鐘｜複習錯題：重播 Toko AI 修正句・大聲唸一次"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_eink_box"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="學習狀態與獨立訓練模組"
+                        android:textColor="@color/eink_black"
+                        android:textSize="15sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -218,7 +359,7 @@
                         android:layout_marginTop="6dp"
                         android:lineSpacingMultiplier="1.3"
                         android:textColor="@color/eink_ink_secondary"
-                        android:textSize="14sp" />
+                        android:textSize="13sp" />
                 </LinearLayout>
 
                 <Button
@@ -228,52 +369,52 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:gravity="start|center_vertical"
-                    android:text="① 詞彙例句填空 — 在真實語境中記單字（支援 Gemini 無限出題）" />
+                    android:text="詞彙例句填空 — 在真實語境中記單字＋開口朗讀" />
 
                 <Button
                     android:id="@+id/btnHomeGoGrammar"
                     style="@style/EinkButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:gravity="start|center_vertical"
-                    android:text="② 文法句子重組 — 點選單字卡排句＋AI 錯題文法詳解" />
+                    android:text="文法句子重組 — 點選單字卡排句＋AI 錯題文法詳解" />
 
                 <Button
                     android:id="@+id/btnHomeGoSpeaking"
                     style="@style/EinkButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:gravity="start|center_vertical"
-                    android:text="③ 聽力與口說跟讀 — 正常／慢速聽讀、麥克風逐字評分＋AI 發音指導" />
+                    android:text="聽力與口說跟讀 — 正常／慢速真人聽讀＋原生錄音發音指導" />
 
                 <Button
                     android:id="@+id/btnHomeGoChat"
                     style="@style/EinkButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:gravity="start|center_vertical"
-                    android:text="④ AI 實戰情境會話 — 6 大生活商務情境＋即時文法修正與建議回覆" />
+                    android:text="Toko AI 情境語音實戰 — 旅遊／商務／日常／自訂話題＋即時母語升級" />
 
                 <Button
                     android:id="@+id/btnHomeGoMistakes"
                     style="@style/EinkButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:gravity="start|center_vertical"
-                    android:text="⑤ 錯題筆記與弱點複習 — 自動蒐集錯題、連動 SM-2 遺忘曲線" />
+                    android:text="錯題筆記與弱點複習 — 自動收錄單字／文法／Toko 修正句" />
 
                 <Button
                     android:id="@+id/btnHomeGoPlacement"
-                    style="@style/EinkButtonPrimary"
+                    style="@style/EinkButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:gravity="start|center_vertical"
-                    android:text="⑥ 20 題 CEFR 程度定級測驗 — 精準評估 A1–C2 等級與字彙量" />
+                    android:text="20 題 CEFR 程度定級測驗 — 精準評估 A1–C2 等級與字彙量" />
             </LinearLayout>
         </ScrollView>
 
@@ -351,22 +492,66 @@
                         <Button
                             android:id="@+id/btnClozeSpeak"
                             style="@style/EinkButton"
-                            android:layout_width="wrap_content"
+                            android:layout_width="0dp"
                             android:layout_height="38dp"
+                            android:layout_weight="1"
                             android:minHeight="38dp"
-                            android:text="🔊 朗讀例句"
-                            android:textSize="13sp" />
+                            android:paddingStart="4dp"
+                            android:paddingEnd="4dp"
+                            android:text="🔊 朗讀"
+                            android:textSize="12sp" />
+
+                        <Button
+                            android:id="@+id/btnClozeSpeakPractice"
+                            style="@style/EinkButton"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginStart="4dp"
+                            android:layout_weight="1.15"
+                            android:minHeight="38dp"
+                            android:paddingStart="4dp"
+                            android:paddingEnd="4dp"
+                            android:text="🎤 跟讀唸"
+                            android:textSize="12sp" />
+
+                        <Button
+                            android:id="@+id/btnClozePinTarget"
+                            style="@style/EinkButton"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginStart="4dp"
+                            android:layout_weight="1.25"
+                            android:minHeight="38dp"
+                            android:paddingStart="4dp"
+                            android:paddingEnd="4dp"
+                            android:text="🎯 設目標字"
+                            android:textSize="12sp" />
 
                         <Button
                             android:id="@+id/btnClozeNext"
                             style="@style/EinkButton"
-                            android:layout_width="wrap_content"
+                            android:layout_width="0dp"
                             android:layout_height="38dp"
-                            android:layout_marginStart="8dp"
+                            android:layout_marginStart="4dp"
+                            android:layout_weight="0.95"
                             android:minHeight="38dp"
-                            android:text="換一題 ▶"
-                            android:textSize="13sp" />
+                            android:paddingStart="4dp"
+                            android:paddingEnd="4dp"
+                            android:text="換題 ▶"
+                            android:textSize="12sp" />
                     </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvClozeVoiceFeedback"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@color/eink_subtle_bg"
+                        android:lineSpacingMultiplier="1.3"
+                        android:padding="8dp"
+                        android:textColor="@color/eink_black"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <Button
@@ -550,29 +735,66 @@
                     <Button
                         android:id="@+id/btnGrammarSpeak"
                         style="@style/EinkButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="42dp"
-                        android:text="🔊 朗讀正解"
-                        android:textSize="13sp" />
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_weight="1"
+                        android:minHeight="40dp"
+                        android:paddingStart="2dp"
+                        android:paddingEnd="2dp"
+                        android:text="🔊 朗讀"
+                        android:textSize="12sp" />
+
+                    <Button
+                        android:id="@+id/btnGrammarSpeakPractice"
+                        style="@style/EinkButton"
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_weight="1.1"
+                        android:minHeight="40dp"
+                        android:paddingStart="2dp"
+                        android:paddingEnd="2dp"
+                        android:text="🎤 跟讀唸"
+                        android:textSize="12sp" />
+
+                    <Button
+                        android:id="@+id/btnGrammarPinTarget"
+                        style="@style/EinkButton"
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_weight="1.15"
+                        android:minHeight="40dp"
+                        android:paddingStart="2dp"
+                        android:paddingEnd="2dp"
+                        android:text="🎯 存目標"
+                        android:textSize="12sp" />
 
                     <Button
                         android:id="@+id/btnGrammarAiExplain"
                         style="@style/EinkButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="42dp"
-                        android:layout_marginStart="6dp"
-                        android:text="🤖 AI 詳解"
-                        android:textSize="13sp" />
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_weight="1.05"
+                        android:minHeight="40dp"
+                        android:paddingStart="2dp"
+                        android:paddingEnd="2dp"
+                        android:text="🤖 詳解"
+                        android:textSize="12sp" />
 
                     <Button
                         android:id="@+id/btnGrammarNext"
                         style="@style/EinkButtonPrimary"
                         android:layout_width="0dp"
-                        android:layout_height="42dp"
-                        android:layout_marginStart="6dp"
-                        android:layout_weight="1"
-                        android:text="下一題 ▶"
-                        android:textSize="14sp" />
+                        android:layout_height="40dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_weight="1.05"
+                        android:minHeight="40dp"
+                        android:paddingStart="2dp"
+                        android:paddingEnd="2dp"
+                        android:text="下題 ▶"
+                        android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
         </ScrollView>
@@ -658,6 +880,16 @@
                             android:text="盲聽模式"
                             android:textSize="13sp" />
                     </LinearLayout>
+
+                    <Button
+                        android:id="@+id/btnSpeakPinTarget"
+                        style="@style/EinkButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:layout_marginTop="6dp"
+                        android:minHeight="38dp"
+                        android:text="🎯 把本句關鍵字加入今日 Toko 目標字"
+                        android:textSize="13sp" />
                 </LinearLayout>
 
                 <!-- Speaking Mic & Dictation Check -->
@@ -674,8 +906,8 @@
                         style="@style/EinkButtonPrimary"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
-                        android:text="🎤 按下開始跟讀口說評分"
-                        android:textSize="16sp" />
+                        android:text="🎤 按下錄音跟讀（支援 Gemini 直接評分發音）"
+                        android:textSize="15sp" />
 
                     <TextView
                         android:layout_width="match_parent"
@@ -758,7 +990,7 @@
             </LinearLayout>
         </ScrollView>
 
-        <!-- 5. EPOP AI ROLEPLAY CONVERSATION -->
+        <!-- 5. TOKO CONTEXTUAL VOICE ROLEPLAY (PLAN A PHASE 2) -->
         <LinearLayout
             android:id="@+id/panelEpopChat"
             android:layout_width="match_parent"
@@ -775,40 +1007,105 @@
                     android:id="@+id/btnChatScenario"
                     style="@style/EinkButton"
                     android:layout_width="0dp"
-                    android:layout_height="40dp"
+                    android:layout_height="38dp"
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:minHeight="40dp"
+                    android:minHeight="38dp"
                     android:text="☕ 咖啡廳點餐 ▾"
-                    android:textSize="13sp" />
+                    android:textSize="12sp" />
 
                 <Button
                     android:id="@+id/btnChatToggleTrans"
                     style="@style/EinkButton"
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:layout_marginStart="6dp"
-                    android:minHeight="40dp"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="4dp"
+                    android:minHeight="38dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
                     android:text="中譯:開"
-                    android:textSize="12sp" />
+                    android:textSize="11sp" />
+
+                <Button
+                    android:id="@+id/btnChatAutoSpeak"
+                    style="@style/EinkButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="4dp"
+                    android:minHeight="38dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="語音:開"
+                    android:textSize="11sp" />
 
                 <Button
                     android:id="@+id/btnChatReset"
                     style="@style/EinkButton"
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:layout_marginStart="6dp"
-                    android:minHeight="40dp"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="4dp"
+                    android:minHeight="38dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
                     android:text="重來"
-                    android:textSize="12sp" />
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <!-- Daily Target Words Mission Strip -->
+            <LinearLayout
+                android:id="@+id/layoutChatTargetsBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_eink_box"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingTop="5dp"
+                android:paddingEnd="6dp"
+                android:paddingBottom="5dp">
+
+                <TextView
+                    android:id="@+id/tvChatTargetsStatus"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="🎯 今日目標字：尚未設定（點右側新增，對話時刻意造句說出來！）"
+                    android:textColor="@color/eink_black"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btnChatEditTargets"
+                    style="@style/EinkButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:layout_marginStart="4dp"
+                    android:minHeight="30dp"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="6dp"
+                    android:text="+目標字"
+                    android:textSize="11sp" />
+
+                <Button
+                    android:id="@+id/btnChatEndToReview"
+                    style="@style/EinkButtonPrimary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:layout_marginStart="4dp"
+                    android:minHeight="30dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="③複習(0)"
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <ScrollView
                 android:id="@+id/scrollChatMessages"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="5dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_eink_box"
                 android:padding="10dp">
@@ -825,48 +1122,303 @@
                 android:id="@+id/containerChatSuggestions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="5dp"
                 android:orientation="vertical" />
 
-            <!-- Chat Input Bar -->
+            <!-- Chat Input Bar (Voice WAV + Stuck Chinese Helper + Input + Send) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="5dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <Button
                     android:id="@+id/btnChatVoice"
-                    style="@style/EinkButton"
-                    android:layout_width="46dp"
+                    style="@style/EinkButtonPrimary"
+                    android:layout_width="wrap_content"
                     android:layout_height="46dp"
-                    android:paddingStart="0dp"
-                    android:paddingEnd="0dp"
-                    android:text="🎤" />
+                    android:minWidth="68dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="🎤 說話"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btnChatStuckZh"
+                    style="@style/EinkButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="46dp"
+                    android:layout_marginStart="4dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="🔍卡詞"
+                    android:textSize="12sp" />
 
                 <EditText
                     android:id="@+id/etChatInput"
                     android:layout_width="0dp"
                     android:layout_height="46dp"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginStart="4dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_eink_input"
-                    android:hint="輸入英文回覆，或點上方建議句…"
+                    android:hint="說英文或夾雜中文…"
                     android:imeOptions="actionSend"
                     android:inputType="text"
                     android:maxLines="2"
-                    android:textSize="15sp" />
+                    android:textSize="14sp" />
 
                 <Button
                     android:id="@+id/btnChatSend"
                     style="@style/EinkButtonPrimary"
                     android:layout_width="wrap_content"
                     android:layout_height="46dp"
-                    android:layout_marginStart="6dp"
-                    android:text="送出" />
+                    android:layout_marginStart="4dp"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:text="送出"
+                    android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
+
+        <!-- 5B. PLAN A PHASE 3: FINAL 2-MIN TOKO CORRECTED SENTENCES REPLAY DRILL -->
+        <ScrollView
+            android:id="@+id/panelEpopTokoReview"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_eink_box"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <TextView
+                        android:id="@+id/tvTokoReviewMeta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="③ 最後 2 分鐘｜Toko 修正句肌肉記憶快刷"
+                        android:textColor="@color/eink_black"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvTokoReviewProgress"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="快速重播 AI 修正與母語升級後的 2～3 句，大聲唸一次加深口腔肌肉記憶！"
+                        android:textColor="@color/eink_ink_secondary"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <!-- Empty state if no corrections yet -->
+                <LinearLayout
+                    android:id="@+id/layoutTokoReviewEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_eink_box"
+                    android:orientation="vertical"
+                    android:padding="16dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:lineSpacingMultiplier="1.4"
+                        android:text="目前還沒有 Toko AI 修正句。\n\n請先到「② Toko 對話」進行幾輪情境語音對話，AI 幫您糾正或升級成更道地的句子都會自動收錄到這裡，方便最後 2 分鐘快速重播跟讀！"
+                        android:textColor="@color/eink_black"
+                        android:textSize="15sp" />
+
+                    <Button
+                        android:id="@+id/btnTokoReviewGoChat"
+                        style="@style/EinkButtonPrimary"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="12dp"
+                        android:text="前往 ② Toko 情境對話 ▶" />
+                </LinearLayout>
+
+                <!-- Active Corrected Sentence Drill Card -->
+                <LinearLayout
+                    android:id="@+id/layoutTokoReviewCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_eink_box"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:id="@+id/tvTokoReviewScenario"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="第 1 / 3 句"
+                            android:textColor="@color/eink_ink_secondary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvTokoReviewOriginal"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:background="@color/eink_subtle_bg"
+                            android:padding="8dp"
+                            android:textColor="@color/eink_ink_secondary"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/tvTokoReviewCorrected"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:lineSpacingMultiplier="1.35"
+                            android:textColor="@color/eink_black"
+                            android:textSize="21sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvTokoReviewExplain"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:lineSpacingMultiplier="1.3"
+                            android:textColor="@color/eink_black"
+                            android:textSize="14sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:orientation="horizontal">
+
+                            <Button
+                                android:id="@+id/btnTokoReviewPlayNormal"
+                                style="@style/EinkButtonPrimary"
+                                android:layout_width="0dp"
+                                android:layout_height="44dp"
+                                android:layout_weight="1.1"
+                                android:text="🔊 正常重播"
+                                android:textSize="13sp" />
+
+                            <Button
+                                android:id="@+id/btnTokoReviewPlaySlow"
+                                style="@style/EinkButton"
+                                android:layout_width="0dp"
+                                android:layout_height="44dp"
+                                android:layout_marginStart="6dp"
+                                android:layout_weight="1"
+                                android:text="🐢 0.75x 慢速"
+                                android:textSize="13sp" />
+
+                            <Button
+                                android:id="@+id/btnTokoReviewSaveCard"
+                                style="@style/EinkButton"
+                                android:layout_width="0dp"
+                                android:layout_height="44dp"
+                                android:layout_marginStart="6dp"
+                                android:layout_weight="1"
+                                android:text="⭐ 存生字卡"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_eink_box"
+                        android:orientation="vertical"
+                        android:padding="12dp">
+
+                        <Button
+                            android:id="@+id/btnTokoReviewRecord"
+                            style="@style/EinkButtonPrimary"
+                            android:layout_width="match_parent"
+                            android:layout_height="50dp"
+                            android:text="🎤 按下大聲唸一次（錄音加深肌肉記憶）"
+                            android:textSize="15sp" />
+
+                        <TextView
+                            android:id="@+id/tvTokoReviewVoiceResult"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:lineSpacingMultiplier="1.35"
+                            android:textColor="@color/eink_black"
+                            android:textSize="14sp"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnTokoReviewPrev"
+                            style="@style/EinkButton"
+                            android:layout_width="0dp"
+                            android:layout_height="46dp"
+                            android:layout_weight="0.8"
+                            android:text="◀ 上一句" />
+
+                        <Button
+                            android:id="@+id/btnTokoReviewDoneNext"
+                            style="@style/EinkButtonPrimary"
+                            android:layout_width="0dp"
+                            android:layout_height="46dp"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1.5"
+                            android:text="✓ 已大聲唸完・下一句 ▶" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Daily Plan A Completion Celebration Card -->
+                <LinearLayout
+                    android:id="@+id/layoutTokoReviewComplete"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_eink_box"
+                    android:orientation="vertical"
+                    android:padding="14dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tvTokoReviewCompleteSummary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:lineSpacingMultiplier="1.4"
+                        android:textColor="@color/eink_black"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnTokoReviewBackHome"
+                        style="@style/EinkButtonPrimary"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="10dp"
+                        android:text="回到方案 A 總覽" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
 
         <!-- 6. EPOP MISTAKE NOTEBOOK -->
         <LinearLayout

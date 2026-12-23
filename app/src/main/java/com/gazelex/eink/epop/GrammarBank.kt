@@ -294,7 +294,7 @@ object GrammarBank {
         ),
         RoleplayScenario(
             id = "freetalk",
-            title = "🗣️ 日常自由聊天",
+            title = "🗣️ 日常閒聊・週末與生活",
             desc = "無主題限制，輕鬆聊生活、興趣、旅遊或台灣美食",
             openingEnglish = "Hey! How has your week been going so far? Anything fun planned for the weekend?",
             openingChinese = "嗨！這週過得還好嗎？週末有安排什麼有趣的活動嗎？",
@@ -302,8 +302,45 @@ object GrammarBank {
                 "It's been busy, so I'm looking forward to relaxing with a good book.",
                 "Pretty good! I've been practicing English for twenty minutes every day."
             )
+        ),
+        RoleplayScenario(
+            id = "workplace_smalltalk",
+            title = "🤝 職場破冰與跨國協商",
+            desc = "開會前閒聊、委婉提出不同意見、協商截止日與資源",
+            openingEnglish = "Good morning! Before we dive into the timeline, how did the client call go yesterday?",
+            openingChinese = "早安！在進入時程討論之前，昨天的客戶電話會議還順利嗎？",
+            starterHints = listOf(
+                "It went well overall, though they asked if we could adjust the delivery date.",
+                "Pretty smoothly! I'd like to align on our priorities for this week."
+            )
+        ),
+        RoleplayScenario(
+            id = "ielts_speaking",
+            title = "🎓 雅思／多益口說實戰模擬",
+            desc = "模擬考官提問、追問細節與觀點延伸，並即時優化用字",
+            openingEnglish = "Hello! Let's start with a warm-up question: What is a daily habit that has made a big difference in your life?",
+            openingChinese = "你好！我們先從熱身題開始：有什麼日常習慣對你的生活帶來很大的改變？",
+            starterHints = listOf(
+                "Reading on my e-reader for twenty minutes every night helps me unwind.",
+                "I'd say setting aside time each morning to review English makes a real difference."
+            )
         )
     )
+
+    fun createCustomScenario(topic: String): RoleplayScenario {
+        val clean = topic.trim().ifBlank { "自由英文對話" }
+        return RoleplayScenario(
+            id = "custom_${System.currentTimeMillis()}",
+            title = "✏️ 自訂：$clean",
+            desc = "自訂情境話題：$clean（自然多輪對話，練習將今日目標單字造句講出來）",
+            openingEnglish = "Hi! I'd love to talk with you about \"$clean\". To kick things off, what's on your mind about it?",
+            openingChinese = "嗨！很開心跟你聊「$clean」。我們先開始吧，關於這個話題你現在有什麼想法呢？",
+            starterHints = listOf(
+                "Sure! Let me share my thoughts on this topic.",
+                "Actually, I've been thinking about this recently."
+            )
+        )
+    }
 
     fun grammarItemsForCefr(cefr: String): List<GrammarItem> {
         val order = listOf("A1", "A2", "B1", "B2", "C1", "C2")
