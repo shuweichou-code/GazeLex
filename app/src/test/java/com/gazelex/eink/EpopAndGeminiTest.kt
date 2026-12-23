@@ -103,4 +103,34 @@ class EpopAndGeminiTest {
         assertTrue(models.contains("gemini-3.8-flash"))
         assertTrue(models.contains("gemini-3.5-flash-lite"))
     }
+
+    @Test
+    fun wavAudioHelperAndGeminiTtsSchemaAreValid() {
+        assertEquals(24000, com.gazelex.eink.tts.WavAudioHelper.parseSampleRate("audio/L16;codec=pcm;rate=24000"))
+        assertTrue(com.gazelex.eink.tts.WavAudioHelper.isRawPcm("audio/L16;codec=pcm;rate=24000"))
+
+        val pcm = ByteArray(100) { it.toByte() }
+        val wav = com.gazelex.eink.tts.WavAudioHelper.pcmToWav(pcm, sampleRate = 24000)
+        assertEquals(144, wav.size)
+        assertEquals("RIFF", String(wav, 0, 4, Charsets.US_ASCII))
+        assertEquals("WAVE", String(wav, 8, 4, Charsets.US_ASCII))
+        assertEquals("data", String(wav, 36, 4, Charsets.US_ASCII))
+
+        // Verify Gemini TTS JSON strictly omits forbidden temperature/maxOutputTokens parameters
+        val ttsReq = GeminiClient.buildTtsRequestJson("Read aloud: hello", "Kore")
+        assertTrue(ttsReq.contains("\"AUDIO\""))
+        assertTrue(ttsReq.contains("\"Kore\""))
+        assertFalse(ttsReq.contains("temperature"))
+        assertFalse(ttsReq.contains("maxOutputTokens"))
+
+        // Verify audio base64 extraction
+        val b64 = java.util.Base64.getEncoder().encodeToString(pcm)
+        val fakeAudioResp = """
+            {"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"audio/L16;codec=pcm;rate=24000","data":"$b64"}}]}}]}
+        """.trimIndent()
+        val extracted = GeminiClient.extractAudioFromResponse(fakeAudioResp)
+        assertTrue(extracted != null)
+        assertEquals(100, extracted!!.first.size)
+        assertEquals("audio/L16;codec=pcm;rate=24000", extracted.second)
+    }
 }

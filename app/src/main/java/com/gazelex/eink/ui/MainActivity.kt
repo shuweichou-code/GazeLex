@@ -1400,18 +1400,26 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showSettingsDialog() {
-        val langModes = arrayOf("AUTO", "EN_US", "EN_GB", "JA_JP", "ZH_TW")
-        val langLabels = arrayOf("自動偵測（英／日／中）", "美式英文 (en-US)", "英式英文 (en-GB)", "日文 (ja-JP)", "繁體中文 (zh-TW)")
+        val langModes = arrayOf("AUTO", "EN_US", "EN_GB", "EN_AU", "JA_JP", "ZH_TW")
+        val langLabels = arrayOf("自動偵測（英／日／中）", "美式英文 (en-US)", "英式英文 (en-GB)", "澳式英文 (en-AU)", "日文 (ja-JP)", "繁體中文 (zh-TW)")
         val rateValues = floatArrayOf(0.75f, 0.95f, 1.2f)
         val rateLabels = arrayOf("慢速 (0.75x)", "正常 (0.95x)", "快速 (1.20x)")
         val newLimitOptions = intArrayOf(10, 20, 30, 50)
         val dailyGoalOptions = intArrayOf(10, 20, 30, 50)
 
         val geminiStatus = if (app.prefs.hasGeminiKey()) "已設定（${app.prefs.geminiModel}）" else "尚未設定（點此免費申請教學）"
+        val voiceStatus = if (app.prefs.hdVoiceEnabled && app.prefs.hasGeminiKey()) {
+            "真人 AI（${app.prefs.geminiVoiceName}）"
+        } else if (app.prefs.hdVoiceEnabled) {
+            "待填入 Gemini Key 啟用"
+        } else {
+            "僅本機離線語音"
+        }
         val items = arrayOf(
             "🤖 Gemini 免費 API 設定：$geminiStatus",
+            "🎙️ 高音質真人語音設定：$voiceStatus",
             "Epop 每日目標題數：${app.prefs.dailyGoalTarget} 題",
-            "發音語言：${langLabels[langModes.indexOf(app.prefs.ttsLangMode).coerceAtLeast(0)]}",
+            "發音口音與語言：${langLabels[langModes.indexOf(app.prefs.ttsLangMode).coerceAtLeast(0)]}",
             "語音語速：${rateLabels[rateValues.indexOfFirst { kotlin.math.abs(it - app.prefs.ttsSpeechRate) < 0.08f }.coerceAtLeast(1)]}",
             "每次單字機新字上限：${app.prefs.dailyNewCardLimit} 字",
             "翻出單字卡時自動發音：${if (app.prefs.autoSpeakOnCard) "開" else "關"}",
@@ -1420,49 +1428,50 @@ class MainActivity : AppCompatActivity() {
         )
 
         AlertDialog.Builder(this)
-            .setTitle("墨詞典 GazeLex v2.0 設定")
+            .setTitle("墨詞典 GazeLex v2.1 設定")
             .setItems(items) { _, which ->
                 when (which) {
                     0 -> showGeminiSetupDialog()
-                    1 -> {
+                    1 -> showHdVoiceDialog()
+                    2 -> {
                         val cur = dailyGoalOptions.indexOf(app.prefs.dailyGoalTarget).coerceAtLeast(0)
                         app.prefs.dailyGoalTarget = dailyGoalOptions[(cur + 1) % dailyGoalOptions.size]
                         if (::epopController.isInitialized) epopController.refreshHeader()
                         showSettingsDialog()
                     }
-                    2 -> {
+                    3 -> {
                         val nextIdx = (langModes.indexOf(app.prefs.ttsLangMode) + 1) % langModes.size
                         app.prefs.ttsLangMode = langModes[nextIdx]
                         showSettingsDialog()
                     }
-                    3 -> {
+                    4 -> {
                         val cur = rateValues.indexOfFirst { kotlin.math.abs(it - app.prefs.ttsSpeechRate) < 0.08f }.coerceAtLeast(1)
                         app.prefs.ttsSpeechRate = rateValues[(cur + 1) % rateValues.size]
                         showSettingsDialog()
                     }
-                    4 -> {
+                    5 -> {
                         val curIdx = newLimitOptions.indexOf(app.prefs.dailyNewCardLimit).coerceAtLeast(0)
                         app.prefs.dailyNewCardLimit = newLimitOptions[(curIdx + 1) % newLimitOptions.size]
                         showSettingsDialog()
                     }
-                    5 -> {
+                    6 -> {
                         app.prefs.autoSpeakOnCard = !app.prefs.autoSpeakOnCard
                         showSettingsDialog()
                     }
-                    6 -> {
+                    7 -> {
                         app.prefs.stylusOnlyMode = !app.prefs.stylusOnlyMode
                         binding.tabHandwriting.hwCanvas.stylusOnlyMode = app.prefs.stylusOnlyMode
                         binding.tabFlashcard.fcHandwritingView.stylusOnlyMode = app.prefs.stylusOnlyMode
                         showSettingsDialog()
                     }
-                    7 -> {
+                    8 -> {
                         AlertDialog.Builder(this)
                             .setTitle("HyRead Gaze 使用技巧")
                             .setMessage(
-                                "1. 跨 App 查字：在 HyRead 書城、Kindle、Kobo 或 PDF 閱讀器長按選字 → 點「墨詞典查字」，即彈出無動畫黑白查字框並可一鍵收入「預設生字本」。\n\n" +
-                                    "2. Epop 學習中心：內建 20 題適應性 CEFR 定級、例句填空、卡片重組文法、聽力跟讀評分、錯題筆記與 XP 連勝段位；連上 Wi-Fi 並填入免費 Gemini API Key 後再解鎖 AI 無限出題、文法深度解惑、發音建議、實戰情境會話與單字記憶法。\n\n" +
-                                    "3. 實體翻頁鍵：在單字機頁面，下鍵翻面／標記「記得」，上鍵發音／標記「重來」；在辭典與字庫清單中直接上下翻頁減少殘影。\n\n" +
-                                    "4. 匯入自訂字庫：支援 StarDict (.zip / 資料夾)、MDict (.mdx)、Anki (.apkg / .txt)、CSV/TXT 與 CSV 備份。"
+                                "1. 高音質真人語音：填入免費 Gemini API Key 後自動啟用錄音室級自然人聲（消除機械音），每次合成自動快取成 WAV 存在本機，離線也能 0 延遲秒播真人發音。\n\n" +
+                                    "2. 跨 App 查字：在 HyRead 書城、Kindle、Kobo 或 PDF 閱讀器長按選字 → 點「墨詞典查字」，即彈出無動畫黑白查字框並可一鍵收入「預設生字本」。\n\n" +
+                                    "3. Epop 學習中心：內建 20 題適應性 CEFR 定級、例句填空、卡片重組文法、聽力跟讀評分、AI 實戰情境會話、錯題筆記與 XP 連勝段位。\n\n" +
+                                    "4. 實體翻頁鍵：在單字機頁面，下鍵翻面／標記「記得」，上鍵發音／標記「重來」；在辭典與字庫清單中直接上下翻頁減少殘影。"
                             )
                             .setPositiveButton("知道了", null)
                             .show()
@@ -1470,6 +1479,66 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             .setPositiveButton("關閉", null)
+            .show()
+    }
+
+    private fun showHdVoiceDialog() {
+        val voicePresets = GeminiClient.TTS_VOICES
+        val curVoiceLabel = voicePresets.firstOrNull { it.id == app.prefs.geminiVoiceName }?.label ?: app.prefs.geminiVoiceName
+        val ttsModels = arrayOf("gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts")
+        val ttsModelLabels = arrayOf("極速自然人聲 (3.8-flash-lite-tts・推薦)", "錄音室旗艦人聲 (3.8-flash-tts)")
+        val curModelIdx = ttsModels.indexOf(app.prefs.geminiTtsModel).coerceAtLeast(0)
+        val (cacheCount, cacheBytes) = app.tts.getAudioCacheSummary()
+        val cacheMb = String.format("%.1f MB", cacheBytes / (1024.0 * 1024.0))
+
+        val items = arrayOf(
+            "高音質真人 AI 語音：${if (app.prefs.hdVoiceEnabled) "開（優先使用真人語音）" else "關（僅用本機離線語音）"}",
+            "選擇真人聲線：$curVoiceLabel",
+            "語音模型：${ttsModelLabels[curModelIdx]}",
+            "🔊 立即試聽目前高音質人聲",
+            "本機離線人聲快取：$cacheCount 段（$cacheMb）— 點此清除"
+        )
+
+        AlertDialog.Builder(this)
+            .setTitle("🎙️ 高音質真人語音設定（免機械音）")
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> {
+                        app.prefs.hdVoiceEnabled = !app.prefs.hdVoiceEnabled
+                        showHdVoiceDialog()
+                    }
+                    1 -> {
+                        val labels = voicePresets.map { it.label }.toTypedArray()
+                        AlertDialog.Builder(this)
+                            .setTitle("選擇 Gemini 錄音室真人聲線")
+                            .setItems(labels) { _, idx ->
+                                app.prefs.geminiVoiceName = voicePresets[idx].id
+                                showHdVoiceDialog()
+                            }
+                            .show()
+                    }
+                    2 -> {
+                        val nextIdx = (curModelIdx + 1) % ttsModels.size
+                        app.prefs.geminiTtsModel = ttsModels[nextIdx]
+                        showHdVoiceDialog()
+                    }
+                    3 -> {
+                        if (app.prefs.hdVoiceEnabled && !app.prefs.hasGeminiKey()) {
+                            toast("請先設定免費 Gemini API Key 才能試聽真人 AI 語音")
+                            showGeminiSetupDialog()
+                        } else {
+                            speakText("Hello! Welcome to GazeLex. Practicing a little bit every day makes a huge difference.")
+                        }
+                    }
+                    4 -> {
+                        val deleted = app.tts.clearAudioCache()
+                        toast("已清除 $deleted 段離線語音快取")
+                        showHdVoiceDialog()
+                    }
+                }
+            }
+            .setPositiveButton("返回設定") { _, _ -> showSettingsDialog() }
+            .setNegativeButton("關閉", null)
             .show()
     }
 
@@ -1687,8 +1756,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun speakText(text: String, rateOverride: Float? = null) {
-        app.tts.speak(text, rateOverride) { err ->
-            if (err != null) toast(err)
+        app.tts.speak(text, rateOverride) { status ->
+            runOnUiThread {
+                when {
+                    status == null -> hideBanner()
+                    status.startsWith("🎙️") -> showBanner(status)
+                    else -> {
+                        hideBanner()
+                        toast(status)
+                    }
+                }
+            }
         }
     }
 

@@ -55,8 +55,10 @@ class PopupLookupActivity : AppCompatActivity() {
 
         binding.btnPopupSpeak.setOnClickListener {
             val wordToSpeak = topMatch?.word ?: queriedWord
-            app.tts.speak(wordToSpeak) { err ->
-                if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show()
+            app.tts.speak(wordToSpeak) { status ->
+                runOnUiThread {
+                    if (status != null) Toast.makeText(this, status, Toast.LENGTH_SHORT).show()
+                }
             }
         }
 

@@ -24,6 +24,32 @@ object GeminiClient {
         "gemini-2.5-flash"
     )
 
+    val FREE_TTS_MODELS = listOf(
+        "gemini-3.8-flash-lite-tts",
+        "gemini-3.8-flash-tts",
+        "gemini-2.5-flash-preview-tts"
+    )
+
+    data class VoicePreset(
+        val id: String,
+        val label: String
+    )
+
+    val TTS_VOICES = listOf(
+        VoicePreset("Kore", "Kore（女聲・自然清晰・推薦）"),
+        VoicePreset("Zephyr", "Zephyr（女聲・輕快溫暖）"),
+        VoicePreset("Aoede", "Aoede（女聲・知性播報）"),
+        VoicePreset("Puck", "Puck（男聲・親切自然）"),
+        VoicePreset("Charon", "Charon（男聲・沉穩低沉）"),
+        VoicePreset("Fenrir", "Fenrir（男聲・渾厚清晰）")
+    )
+
+    data class SpeechAudioResult(
+        val audioBytes: ByteArray,
+        val fileExtension: String, // "wav" or "mp3"
+        val modelUsed: String
+    )
+
     data class AiResult(
         val text: String,
         val modelUsed: String
@@ -408,6 +434,130 @@ object GeminiClient {
         val end = trimmed.lastIndexOf('}')
         val slice = if (start >= 0 && end > start) trimmed.substring(start, end + 1) else trimmed
         return JSONObject(slice)
+    }
+
+    // ==================== GEMINI HD NATURAL HUMAN TTS ====================
+
+    /**
+     * Synthesizes natural studio-quality human speech using Gemini Free Tier TTS models.
+     * Note: Gemini TTS models forbid temperature/topP/maxOutputTokens in generationConfig,
+     * so this sends only responseModalities=["AUDIO"] and speechConfig.
+     */
+    fun synthesizeSpeech(
+        apiKey: String,
+        preferredTtsModel: String,
+        text: String,
+        voiceName: String = "Kore",
+        langMode: String = "AUTO"
+    ): SpeechAudioResult {
+        val cleanKey = apiKey.trim()
+        if (cleanKey.isEmpty()) {
+            throw IllegalStateException("尚未設定 Gemini API Key")
+        }
+        val cleanText = text.trim()
+        if (cleanText.isEmpty()) {
+            throw IllegalArgumentException("朗讀文字為空")
+        }
+
+        val candidates = LinkedHashSet<String>()
+        if (preferredTtsModel.isNotBlank()) candidates.add(preferredTtsModel.trim())
+        candidates.addAll(FREE_TTS_MODELS)
+
+        val prompt = buildTtsPrompt(cleanText, langMode)
+        val payload = buildTtsRequestJson(prompt, voiceName.ifBlank { "Kore" })
+
+        var lastError: Exception? = null
+        for (model in candidates) {
+            try {
+                val endpoint = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
+                val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    doOutput = true
+                    connectTimeout = 12_000
+                    readTimeout = 30_000
+                    setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                    setRequestProperty("x-goog-api-key", cleanKey)
+                }
+                val rawJson = try {
+                    OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(payload) }
+                    val code = conn.responseCode
+                    val body = readStream(if (code in 200..299) conn.inputStream else conn.errorStream)
+                    if (code !in 200..299) {
+                        throw HttpStatusException(code, parseApiErrorMessage(body, code))
+                    }
+                    body
+                } finally {
+                    conn.disconnect()
+                }
+
+                val (rawBytes, mimeType) = extractAudioFromResponse(rawJson)
+                    ?: throw IllegalStateException("Gemini TTS 未回傳音訊資料")
+
+                return if (com.gazelex.eink.tts.WavAudioHelper.isRawPcm(mimeType)) {
+                    val sampleRate = com.gazelex.eink.tts.WavAudioHelper.parseSampleRate(mimeType, 24_000)
+                    val wavBytes = com.gazelex.eink.tts.WavAudioHelper.pcmToWav(rawBytes, sampleRate = sampleRate)
+                    SpeechAudioResult(wavBytes, "wav", model)
+                } else if (mimeType.contains("mpeg", ignoreCase = true) || mimeType.contains("mp3", ignoreCase = true)) {
+                    SpeechAudioResult(rawBytes, "mp3", model)
+                } else {
+                    SpeechAudioResult(rawBytes, "wav", model)
+                }
+            } catch (e: HttpStatusException) {
+                lastError = e
+                if (e.code == 401 || e.code == 403) throw e
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        throw lastError ?: IllegalStateException("無法連線至 Gemini 高音質語音服務")
+    }
+
+    internal fun buildTtsPrompt(text: String, langMode: String): String {
+        val stylePrefix = when (langMode) {
+            "EN_US" -> "Read aloud clearly and naturally in an American English accent: "
+            "EN_GB" -> "Read aloud clearly and naturally in a British English accent: "
+            "EN_AU" -> "Read aloud clearly and naturally in an Australian English accent: "
+            "JA_JP" -> "Read aloud clearly and naturally in standard Japanese: "
+            "ZH_TW" -> "Read aloud clearly and naturally in Taiwan Mandarin: "
+            else -> "Read aloud clearly and naturally: "
+        }
+        return stylePrefix + text
+    }
+
+    internal fun buildTtsRequestJson(prompt: String, voiceName: String): String {
+        val voiceObj = JSONObject().put(
+            "prebuiltVoiceConfig",
+            JSONObject().put("voiceName", voiceName)
+        )
+        val speechConfig = JSONObject().put("voiceConfig", voiceObj)
+        val genConfig = JSONObject()
+            .put("responseModalities", JSONArray().put("AUDIO"))
+            .put("speechConfig", speechConfig)
+        val contentObj = JSONObject()
+            .put("role", "user")
+            .put("parts", JSONArray().put(JSONObject().put("text", prompt)))
+        return JSONObject()
+            .put("contents", JSONArray().put(contentObj))
+            .put("generationConfig", genConfig)
+            .toString()
+    }
+
+    internal fun extractAudioFromResponse(rawJson: String): Pair<ByteArray, String>? {
+        val root = JSONObject(rawJson)
+        val candidates = root.optJSONArray("candidates") ?: return null
+        if (candidates.length() == 0) return null
+        val content = candidates.getJSONObject(0).optJSONObject("content") ?: return null
+        val parts = content.optJSONArray("parts") ?: return null
+        for (i in 0 until parts.length()) {
+            val inlineData = parts.optJSONObject(i)?.optJSONObject("inlineData") ?: continue
+            val b64 = inlineData.optString("data")
+            if (b64.isNotEmpty()) {
+                val mime = inlineData.optString("mimeType").ifBlank { "audio/L16;codec=pcm;rate=24000" }
+                val bytes = java.util.Base64.getDecoder().decode(b64)
+                return bytes to mime
+            }
+        }
+        return null
     }
 
     private fun parseApiErrorMessage(body: String, code: Int): String {

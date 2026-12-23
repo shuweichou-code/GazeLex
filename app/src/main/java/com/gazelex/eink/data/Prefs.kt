@@ -47,7 +47,7 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("starter_seeded_v3", false)
         set(value) = sp.edit().putBoolean("starter_seeded_v3", value).apply()
 
-    // ==================== GEMINI FREE API SETTINGS ====================
+    // ==================== GEMINI FREE API & HD VOICE SETTINGS ====================
 
     var geminiApiKey: String
         get() = sp.getString("gemini_api_key", "")?.trim().orEmpty()
@@ -57,6 +57,19 @@ class Prefs(context: Context) {
         get() = sp.getString("gemini_model", "gemini-3.8-flash")?.trim().takeIf { !it.isNullOrEmpty() }
             ?: "gemini-3.8-flash"
         set(value) = sp.edit().putString("gemini_model", value.trim()).apply()
+
+    var hdVoiceEnabled: Boolean
+        get() = sp.getBoolean("hd_voice_enabled", true)
+        set(value) = sp.edit().putBoolean("hd_voice_enabled", value).apply()
+
+    var geminiVoiceName: String
+        get() = sp.getString("gemini_voice_name", "Kore")?.trim().takeIf { !it.isNullOrEmpty() } ?: "Kore"
+        set(value) = sp.edit().putString("gemini_voice_name", value.trim()).apply()
+
+    var geminiTtsModel: String
+        get() = sp.getString("gemini_tts_model", "gemini-3.8-flash-lite-tts")?.trim().takeIf { !it.isNullOrEmpty() }
+            ?: "gemini-3.8-flash-lite-tts"
+        set(value) = sp.edit().putString("gemini_tts_model", value.trim()).apply()
 
     fun hasGeminiKey(): Boolean = geminiApiKey.isNotBlank()
 
